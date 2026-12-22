@@ -1,0 +1,14 @@
+__pycache__/
+*.py[oc]
+build/
+dist/
+*.egg-info
+.venv
+.ipynb_checkpoints/
+.pytest_cache/
+
+# secrets
+.env
+
+# papers and embeddings stay on your own computer
+data/

@@ -1,0 +1,216 @@
+"""Ask the papers a question in the browser. Run with: uv run streamlit run app.py"""
+
+import html
+import re
+
+import numpy as np
+import plotly.graph_objects as go
+import streamlit as st
+from groq import APIError, RateLimitError
+from sklearn.manifold import TSNE
+
+from rag.answer import cited, refused, stream_answer
+from rag.load import DATA, PAPERS
+from rag.store import BEST, Store, embedder
+
+INK, PAPER = "#1D2F8F", "#FFFFFF"
+MARKER = {"RAG": "#FFE14D", "Computer vision": "#FF9CC8"}
+EXAMPLES = [
+    "Which part of a long prompt do models overlook?",
+    "How does U-Net learn from so few images?",
+    "Why isn't plain BERT used for search?",
+]
+
+STYLE = """
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Literata&display=swap');
+.block-container { max-width: 1180px; padding-top: 3.5rem; }
+h1 { font-weight: 800 !important; letter-spacing: -0.035em; font-size: clamp(2.4rem, 6vw, 4.2rem) !important; line-height: 1 !important; }
+h2 { font-weight: 700 !important; letter-spacing: -0.02em; font-size: 1.5rem !important; }
+mark { color: inherit; padding: 0.05em 0.2em; border-radius: 0.2em 0.5em 0.3em 0.45em; }
+mark.rag { background: #FFE14D; }
+mark.vision { background: #FF9CC8; }
+.answer { background: #fff; padding: 1.6rem 1.8rem; font-size: 1.2rem; line-height: 1.65; box-shadow: 3px 4px 0 #1D2F8F; }
+.passage { font-family: Literata, Georgia, serif; line-height: 1.7; }
+[data-testid="stTextInput"] input { font-size: 1.15rem; padding: 0.8rem; }
+</style>
+"""
+
+
+@st.cache_resource(show_spinner="Opening the papers. The first time takes a few minutes...")
+def load_store():
+    return Store(BEST["chunk_size"], BEST["titles"])
+
+
+@st.cache_data(show_spinner="Drawing the map...")
+def map_positions(chunk_size):
+    """Squash each 384-number embedding down to 2 numbers, keeping neighbours together."""
+    saved = DATA / f"map_{chunk_size}.npz"
+    if not saved.exists():
+        stored = load_store().collection.get(include=["embeddings"])
+        xy = TSNE(metric="cosine", init="pca", random_state=0).fit_transform(np.array(stored["embeddings"]))
+        np.savez(saved, ids=stored["ids"], xy=xy)
+    data = np.load(saved)
+    return dict(zip(data["ids"].tolist(), data["xy"].tolist()))
+
+
+def css_class(chunk):
+    return "rag" if chunk["theme"] == "RAG" else "vision"
+
+
+def show_answer(box, text, chunks):
+    """Turn [1] into a highlighted source name."""
+    def source(match):
+        n = int(match.group(1))
+        if not 1 <= n <= len(chunks):
+            return ""
+        c = chunks[n - 1]
+        return f'<mark class="{css_class(c)}">{html.escape(c["title"])}, p. {c["page"]}</mark>'
+
+    safe = html.escape(text).replace("$", "&#36;").replace("*", "")
+    safe = re.sub(r"[\[【](\d+)[^\]】]*[\]】]", source, safe)
+    box.markdown(f'<div class="answer">{safe}</div>', unsafe_allow_html=True)
+
+
+def show_passage(chunk, answer_text):
+    """Show the passage with the sentence closest to the answer highlighted."""
+    sentences = re.split(r"(?<=[.!?])\s+", chunk["text"])
+    vectors = embedder().encode(sentences + [answer_text], normalize_embeddings=True)
+    best = int(np.argmax(vectors[:-1] @ vectors[-1]))
+    parts = [html.escape(s).replace("$", "&#36;") for s in sentences]
+    parts[best] = f'<mark class="{css_class(chunk)}">{parts[best]}</mark>'
+    st.markdown(f'<div class="passage">{" ".join(parts)}</div>', unsafe_allow_html=True)
+
+
+def plain(fig, height):
+    fig.update_layout(
+        height=height, margin=dict(l=0, r=0, t=0, b=0), showlegend=False, dragmode=False,
+        paper_bgcolor="rgba(0,0,0,0)", plot_bgcolor="rgba(0,0,0,0)",
+        font=dict(family="Schibsted Grotesk, sans-serif", color=INK, size=13),
+        hoverlabel=dict(bgcolor=PAPER, font_color=INK),
+    )
+    fig.update_xaxes(visible=False)
+    fig.update_yaxes(visible=False)
+    return fig
+
+
+def paper_map(store, top=None):
+    """Every passage is a dot. The passages used for the answer are joined to the question."""
+    xy = map_positions(BEST["chunk_size"])
+    fig = go.Figure()
+    for theme, colour in MARKER.items():
+        chunks = [c for c in store.chunks.values() if c["theme"] == theme]
+        fig.add_scatter(
+            x=[xy[c["id"]][0] for c in chunks], y=[xy[c["id"]][1] for c in chunks], mode="markers",
+            marker=dict(color=colour, size=8, line=dict(color=INK, width=0.4)),
+            text=[f"{c['title']}, page {c['page']}" for c in chunks], hoverinfo="text",
+        )
+    if top:
+        spots = np.array([xy[c["id"]] for c in top])
+        x, y = np.median(spots, axis=0)
+        for sx, sy in spots:
+            fig.add_scatter(x=[x, sx], y=[y, sy], mode="lines", line=dict(color=INK, width=2), hoverinfo="skip")
+        fig.add_scatter(
+            x=spots[:, 0], y=spots[:, 1], mode="markers", hoverinfo="text",
+            marker=dict(color=[MARKER[c["theme"]] for c in top], size=17, line=dict(color=INK, width=2.5)),
+            text=[f"{c['title']}, page {c['page']}" for c in top],
+        )
+        fig.add_scatter(x=[x], y=[y], mode="markers", hoverinfo="text", text=["Your question"],
+                        marker=dict(color=INK, size=20, symbol="star"))
+    return plain(fig, 430)
+
+
+def order_chart(before, top):
+    """Lines from where search placed each passage to where the reranker moved it."""
+    start = {c["id"]: n for n, c in enumerate(before, 1)}
+    fig = go.Figure()
+    for n in range(1, len(before) + 1):
+        fig.add_annotation(x=0, y=n, text=str(n), showarrow=False, xanchor="right", xshift=-14)
+    for end, c in enumerate(top, 1):
+        y = 1 + (end - 1) * (len(before) - 1) / max(len(top) - 1, 1)
+        fig.add_scatter(x=[0, 1], y=[start[c["id"]], y], mode="lines+markers", hoverinfo="skip",
+                        line=dict(color=MARKER[c["theme"]], width=9), marker=dict(color=INK, size=9))
+        fig.add_annotation(x=1, y=y, text=f"<b>{end}</b>  {c['title']}, page {c['page']}",
+                           showarrow=False, xanchor="left", xshift=14)
+    plain(fig, 430)
+    fig.update_xaxes(range=[-0.12, 1.9])
+    fig.update_yaxes(range=[len(before) + 0.7, 0.3])
+    return fig
+
+
+st.set_page_config(page_title="Ask twelve papers", page_icon="🖍️", layout="wide")
+st.markdown(STYLE, unsafe_allow_html=True)
+
+st.title("Ask twelve papers")
+st.markdown(
+    'Eight are about <mark class="rag">RAG</mark> and four about <mark class="vision">computer vision</mark>. '
+    "Each answer shows the page it came from.",
+    unsafe_allow_html=True,
+)
+
+store = load_store()
+
+left, right = st.columns([3, 1], vertical_alignment="bottom")
+with right:
+    choice = st.selectbox("Search in", ["All papers", *MARKER])
+for column, example in zip(st.columns(len(EXAMPLES)), EXAMPLES):
+    if column.button(example, width="stretch"):
+        st.session_state["question"] = example
+with left:
+    question = st.text_input("Your question", key="question", placeholder="What would you like to know?")
+
+if not question.strip():
+    st.header("Every dot is a passage")
+    st.write("Passages about similar things sit close together. Ask something to see where your question lands.")
+    st.plotly_chart(paper_map(store), config={"displayModeBar": False})
+    with st.expander("The twelve papers"):
+        for paper in PAPERS:
+            st.markdown(f"[{paper['title']}](https://arxiv.org/abs/{paper['arxiv']})")
+    st.stop()
+
+theme = None if choice == "All papers" else choice
+top, before = store.search(question, BEST["mode"], BEST["rerank"], theme=theme)
+
+answer_side, map_side = st.columns([3, 2], gap="large")
+with map_side:
+    st.header("Where it looked")
+    st.plotly_chart(paper_map(store, top), config={"displayModeBar": False})
+    st.caption("The star is your question, placed between the five passages it used.")
+
+with answer_side:
+    st.header("Answer")
+    box = st.empty()
+    key = (question, choice)
+    answers = st.session_state.setdefault("answers", {})
+    text = answers.get(key, "")
+    try:
+        if not text:
+            box.markdown('<div class="answer">Reading the passages...</div>', unsafe_allow_html=True)
+            for piece in stream_answer(question, top):
+                text += piece
+                show_answer(box, text, top)
+            answers[key] = text
+        show_answer(box, text, top)
+    except RateLimitError:
+        box.warning("Groq's free limit is used up for now. Wait a minute and ask again. The passages below still work.")
+    except (APIError, RuntimeError) as error:
+        box.error(f"No answer from Groq. Check your connection and the key in .env. Details: {error}")
+
+    used = [n for n in cited(text) if n <= len(top)]
+    if text and not refused(text) and used:
+        st.header("The passages behind it")
+        for n in used:
+            c = top[n - 1]
+            with st.expander(f"{c['title']}, page {c['page']}", expanded=n == used[0]):
+                show_passage(c, text)
+    elif not text or refused(text):
+        st.header("The closest passages")
+        for c in top:
+            with st.expander(f"{c['title']}, page {c['page']}"):
+                show_passage(c, question)
+
+if BEST["rerank"]:
+    st.header("How the five passages were chosen")
+    st.write(f"Search picked {len(before)} passages, shown on the left in order. "
+             "The reranker then read each one with your question and kept its best five, on the right.")
+    st.plotly_chart(order_chart(before, top), config={"displayModeBar": False})

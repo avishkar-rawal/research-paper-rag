@@ -1,0 +1,9 @@
+chunk_size,titles,search,found_in_top_5,questions,mrr,found_in_shortlist,seconds_per_question
+500,False,meaning,10,25,0.266,18,0.02
+1000,False,meaning,13,25,0.316,21,0.02
+1500,False,meaning,16,25,0.416,22,0.02
+1500,True,meaning,14,25,0.373,21,0.03
+1500,False,words,21,25,0.541,25,0.0
+1500,False,hybrid,20,25,0.501,24,0.04
+1500,False,meaning + rerank,20,25,0.548,22,2.21
+1500,False,hybrid + rerank,21,25,0.575,24,2.48

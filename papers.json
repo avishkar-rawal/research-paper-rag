@@ -1,0 +1,14 @@
+[
+  {"id": "rag", "arxiv": "2005.11401", "theme": "RAG", "title": "Retrieval-Augmented Generation"},
+  {"id": "dpr", "arxiv": "2004.04906", "theme": "RAG", "title": "Dense Passage Retrieval"},
+  {"id": "sbert", "arxiv": "1908.10084", "theme": "RAG", "title": "Sentence-BERT"},
+  {"id": "rerank", "arxiv": "1901.04085", "theme": "RAG", "title": "Passage Re-ranking with BERT"},
+  {"id": "lost", "arxiv": "2307.03172", "theme": "RAG", "title": "Lost in the Middle"},
+  {"id": "ragas", "arxiv": "2309.15217", "theme": "RAG", "title": "Ragas"},
+  {"id": "judge", "arxiv": "2306.05685", "theme": "RAG", "title": "Judging LLM-as-a-Judge"},
+  {"id": "selfrag", "arxiv": "2310.11511", "theme": "RAG", "title": "Self-RAG"},
+  {"id": "resnet", "arxiv": "1512.03385", "theme": "Computer vision", "title": "ResNet"},
+  {"id": "yolo", "arxiv": "1506.02640", "theme": "Computer vision", "title": "YOLO"},
+  {"id": "unet", "arxiv": "1505.04597", "theme": "Computer vision", "title": "U-Net"},
+  {"id": "vit", "arxiv": "2010.11929", "theme": "Computer vision", "title": "Vision Transformer"}
+]

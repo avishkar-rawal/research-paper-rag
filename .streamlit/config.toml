@@ -1,0 +1,13 @@
+[theme]
+base = "light"
+primaryColor = "#1D2F8F"
+backgroundColor = "#E3E9EF"
+secondaryBackgroundColor = "#FFFFFF"
+textColor = "#1D2F8F"
+borderColor = "#9AA6D6"
+baseRadius = "small"
+font = "Schibsted Grotesk:https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;500;700;800&display=swap"
+headingFont = "Schibsted Grotesk:https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;500;700;800&display=swap"
+
+[browser]
+gatherUsageStats = false
