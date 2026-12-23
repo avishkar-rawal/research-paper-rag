@@ -214,21 +214,85 @@ def show_answer_map(store, top, question):
     st.caption("The star is your question, placed between the five passages it used.")
 
 
-def order_chart(before, top):
-    """Lines from where search placed each passage to where the reranker moved it."""
-    start = {c["id"]: n for n, c in enumerate(before, 1)}
+def two_lines(title):
+    """Long paper titles don't fit beside a chart on a phone."""
+    return textwrap.fill(title, 20, break_on_hyphens=False).replace("\n", "<br>")
+
+
+def page_map(store, question, top, theme):
+    """One row per paper and one square per page. Darker pages are closer in meaning to the question."""
+    closeness = {}
+    for chunk_id, score in store.by_meaning(question, n=len(store.ids), theme=theme).items():
+        c = store.chunks[chunk_id]
+        page = (c["title"], c["page"])
+        closeness[page] = max(score, closeness.get(page, 0))  # a page counts as much as its best passage
+
+    papers = [p["title"] for p in PAPERS if theme in (None, p["theme"])]
+    last = max(page for _, page in closeness)
+    pages = range(1, last + 1)
+    fig = go.Figure(go.Heatmap(
+        x=list(pages), y=list(range(len(papers))),
+        z=[[closeness.get((title, n)) for n in pages] for title in papers],
+        text=[[f"{title}, page {n}" for n in pages] for title in papers],
+        hovertemplate="%{text}<br>Similarity %{z:.2f}<extra></extra>", hoverongaps=False,
+        # The scale is fixed, so a question the papers don't cover stays pale
+        colorscale=[[0, "#F8EDEE"], [0.5, "#E3AEB6"], [1, "#B8475B"]], zmin=0, zmax=0.6,
+        showscale=False, xgap=2, ygap=2,
+    ))
+    for title, page in {(c["title"], c["page"]) for c in top}:
+        row = papers.index(title)
+        fig.add_shape(type="rect", x0=page - 0.5, x1=page + 0.5, y0=row - 0.5, y1=row + 0.5,
+                      line=dict(color=INK, width=2.5))
+    plain(fig, 28 * len(papers) + 30)
+    names = [two_lines(t) for t in papers] if on_phone() else papers
+    fig.update_xaxes(visible=True, showgrid=False, zeroline=False, tickvals=[1, *range(5, last + 1, 5)], ticks="")
+    fig.update_yaxes(visible=True, showgrid=False, zeroline=False, range=[len(papers) - 0.4, -0.6], ticks="",
+                     tickvals=list(range(len(papers))), ticktext=names, tickfont_size=10 if on_phone() else 13)
+    return fig
+
+
+def choice_chart(store, question, before, top, theme):
+    """Follow each passage from the two searches, through the combined list, to the final five."""
+    size = len(before)
+    lists = {  # name: (ids in order, x, the height where the list starts)
+        "By meaning": (list(store.by_meaning(question, theme=theme)), 0, 0),
+        "By words": (list(store.by_words(question, theme=theme)), 0, size + 4),
+        "Combined": ([c["id"] for c in before], 1, size / 2 + 2),
+    }
     fig = go.Figure()
-    for n in range(1, len(before) + 1):
-        fig.add_annotation(x=0, y=n, text=str(n), showarrow=False, xanchor="right", xshift=-14)
-    for end, c in enumerate(top, 1):
-        y = 1 + (end - 1) * (len(before) - 1) / max(len(top) - 1, 1)
-        fig.add_scatter(x=[0, 1], y=[start[c["id"]], y], mode="lines+markers", hoverinfo="skip",
-                        line=dict(color=MARKER[c["theme"]], width=9), marker=dict(color=INK, size=9))
-        fig.add_annotation(x=1, y=y, text=f"<b>{end}</b>  {c['title']}, page {c['page']}",
-                           showarrow=False, xanchor="left", xshift=14)
-    plain(fig, 430)
-    fig.update_xaxes(range=[-0.12, 1.9])
-    fig.update_yaxes(range=[len(before) + 0.7, 0.3])
+    for name, (ids, x, start) in lists.items():
+        fig.add_annotation(x=x, y=start - 1, text=f"<b>{name}</b>", showarrow=False)
+        fig.add_scatter(x=[x] * len(ids), y=[start + n for n in range(1, len(ids) + 1)], mode="markers",
+                        marker=dict(color="#CFCFD4", size=5), hoverinfo="skip")
+
+    _, middle, start = lists["Combined"]
+    fig.add_annotation(x=2, y=start - 1, text="<b>Reranked</b>", showarrow=False)
+    for place, c in enumerate(top, 1):
+        name = f"{c['title']}, page {c['page']}"
+        end = start + 1 + (place - 1) * (size - 1) / max(len(top) - 1, 1)
+        spots = {}
+        for ids, x, offset in lists.values():
+            if c["id"] in ids:
+                rank = ids.index(c["id"]) + 1
+                spots[offset] = (x, offset + rank, rank)
+        x_mid, y_mid, _ = spots[start]
+        routes = [spot for offset, spot in spots.items() if offset != start] + [(2, end, place)]
+        for x, y, _ in routes:
+            fig.add_scatter(x=[x, x_mid], y=[y, y_mid], mode="lines", hoverinfo="skip",
+                            line=dict(color=MARKER[c["theme"]], width=5))
+        for x, y, rank in [spots[start], *routes]:
+            fig.add_scatter(x=[x], y=[y], mode="markers", marker=dict(color=INK, size=9),
+                            hovertemplate=f"{name}<br>Number {rank}<extra></extra>")
+            if x < 2:
+                fig.add_annotation(x=x, y=y, text=str(rank), showarrow=False, xanchor="right", xshift=-9,
+                                   bgcolor=PAPER, borderpad=1)
+        label = f"{two_lines(c['title'])},<br>page {c['page']}" if on_phone() else name
+        fig.add_annotation(x=2, y=end, text=f"<b>{place}</b>  {label}", showarrow=False,
+                           xanchor="left", xshift=12, align="left",
+                           font_size=12 if on_phone() else 13)
+    plain(fig, 620)
+    fig.update_xaxes(range=[-0.55, 3.9] if on_phone() else [-0.3, 3])
+    fig.update_yaxes(range=[2 * size + 5, -2.5])
     return fig
 
 
@@ -302,8 +366,17 @@ with answer_side:
             with st.expander(f"{c['title']}, page {c['page']}"):
                 show_passage(c, question)
 
-if BEST["rerank"]:
-    st.header("How the five passages were chosen")
-    st.write(f"Search picked {len(before)} passages, shown on the left in order. "
-             "The reranker then read each one with your question and kept its best five, on the right.")
-    st.plotly_chart(order_chart(before, top), config={"displayModeBar": False})
+st.header("How close each page is to your question")
+st.write("Each row is a paper and each square is a page. Darker squares are closer in meaning, "
+         "and the outlined ones hold the passages used for the answer.")
+st.plotly_chart(page_map(store, question, top, theme), config={"displayModeBar": False})
+st.caption("This shows closeness in meaning only. A pale page can still be used if it shares exact words with the question.")
+
+st.header("How the five passages were chosen")
+st.write("One search ranks passages by meaning, using the cosine similarity between all-MiniLM-L6-v2 embeddings. "
+         "The other ranks them by shared words, using BM25. Reciprocal rank fusion then combines the two lists "
+         f"into one list of {len(before)}. Finally, a cross-encoder (ms-marco-MiniLM-L-6-v2) reads each of those "
+         "together with your question and keeps the best five.")
+st.plotly_chart(choice_chart(store, question, before, top, theme), config={"displayModeBar": False})
+st.caption("The numbers are positions in each list. If a passage has no line from one of the searches, "
+           "that search didn't have it in its first 20.")
