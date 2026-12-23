@@ -41,7 +41,7 @@ def bar(label, right, total, key=False):
 
 def place(row):
     """Turn a reciprocal rank back into a position. 0.333 means the third passage."""
-    return f"Yes, number {round(1 / row.reciprocal_rank)}" if row.found else "No"
+    return f"Ranked #{round(1 / row.reciprocal_rank)}" if row.found else "Not found"
 
 
 def verdict(row):
@@ -125,7 +125,8 @@ for s in setups.itertuples():
     bar(label, s.found_in_top_5, s.questions, key=s.search == "hybrid + rerank")
 
 st.header("Every question in the first set")
-st.write("This shows whether the right passage was among the five, and where it came in the list.")
+st.write("This shows where the right passage came among the five that the LLM reads. Ranked #1 is the best. "
+         "Not found means it wasn't in the five, so the LLM never saw it.")
 st.table(pd.DataFrame({
     "First setup": [place(r) for r in start.itertuples()],
     "Final setup": [place(r) for r in final.itertuples()],
