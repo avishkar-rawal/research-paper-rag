@@ -5,10 +5,11 @@
     "answerable": true,
     "theme": "RAG",
     "paper": "rag",
-    "reference": "A parametric memory, which is a pre-trained seq2seq model, and a non-parametric memory, which is a dense vector index of Wikipedia.",
+    "reference": "A parametric memory, which is a pre-trained seq2seq model, and a non-parametric memory, which is a searchable dense vector index of documents (Wikipedia in this paper).",
     "evidence": [
       "parametric memory is a pre-trained seq2seq",
-      "non-parametric memory is a dense vector index"
+      "non-parametric memory is a dense vector index",
+      "parametric and non-parametric memor"
     ]
   },
   {
@@ -20,16 +21,20 @@
     "reference": "By swapping its document index for a newer one (index hot-swapping).",
     "evidence": [
       "index hot-swapping",
-      "knowledge can be easily updated at test time"
+      "knowledge can be easily updated at test time",
+      "non-parametric memory can be replaced",
+      "replacing its non-parametric memory",
+      "index can be hot-swapped",
+      "editing the document index"
     ]
   },
   {
     "id": 3,
-    "question": "How did DPR's top-5 accuracy compare with BM25?",
+    "question": "In its introduction, what top-5 accuracy does the DPR paper report for DPR and for BM25?",
     "answerable": true,
     "theme": "RAG",
     "paper": "dpr",
-    "reference": "DPR reached 65.2% against 42.9% for BM25.",
+    "reference": "65.2% for DPR and 42.9% for BM25.",
     "evidence": [
       "65.2% vs. 42.9%"
     ]
@@ -42,7 +47,9 @@
     "paper": "dpr",
     "reference": "From the other questions' passages in the same batch, known as in-batch negatives.",
     "evidence": [
-      "in-batch negatives"
+      "in-batch negatives",
+      "reuse the negative examples already in the batch",
+      "gold passages from the same batch"
     ]
   },
   {
@@ -53,9 +60,7 @@
     "paper": "dpr",
     "reference": "FAISS.",
     "evidence": [
-      "index them using FAISS",
-      "FAISS in-memory index",
-      "FAISS is an extremely efficient"
+      "FAISS"
     ]
   },
   {
@@ -77,7 +82,8 @@
     "paper": "sbert",
     "reference": "SBERT fine-tunes BERT with siamese and triplet network structures.",
     "evidence": [
-      "siamese and triplet network"
+      "siamese and triplet network",
+      "siamese / triplet network"
     ]
   },
   {
@@ -94,7 +100,7 @@
   },
   {
     "id": 9,
-    "question": "By how much did using BERT to re-order search results beat the previous best on MS MARCO?",
+    "question": "By what relative percentage did BERT re-ranking improve on the previous best MS MARCO result in MRR@10, according to the abstract?",
     "answerable": true,
     "theme": "RAG",
     "paper": "rerank",

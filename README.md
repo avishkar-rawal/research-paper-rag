@@ -8,18 +8,18 @@ The main goal was to find out what actually makes the answers better, by changin
 
 ## What I found
 
-The first setup found the right passage for 13 of 25 questions. The final one finds 21.
+The first setup found the right passage for 15 of 25 questions. The final one finds 22.
 
 | Chunk size | Search | Right passage in top 5 | MRR | Seconds per question |
 |---|---|---|---|---|
-| 500 | By meaning | 10 of 25 | 0.27 | 0.02 |
-| 1,000 | By meaning (first setup) | 13 of 25 | 0.32 | 0.02 |
-| 1,500 | By meaning | 16 of 25 | 0.42 | 0.02 |
-| 1,500 | By meaning, with titles | 14 of 25 | 0.37 | 0.03 |
-| 1,500 | By words | 21 of 25 | 0.54 | under 0.01 |
-| 1,500 | Hybrid | 20 of 25 | 0.50 | 0.04 |
-| 1,500 | By meaning, then rerank | 20 of 25 | 0.55 | 2.21 |
-| 1,500 | **Hybrid, then rerank (final)** | 21 of 25 | 0.57 | 2.48 |
+| 500 | By meaning | 12 of 25 | 0.26 | 0.02 |
+| 1,000 | By meaning (first setup) | 15 of 25 | 0.34 | 0.02 |
+| 1,500 | By meaning | 19 of 25 | 0.49 | 0.02 |
+| 1,500 | By meaning, with titles | 17 of 25 | 0.41 | 0.02 |
+| 1,500 | By words | 22 of 25 | 0.57 | under 0.01 |
+| 1,500 | Hybrid | 21 of 25 | 0.55 | 0.02 |
+| 1,500 | By meaning, then rerank | 21 of 25 | 0.59 | 1.3 |
+| 1,500 | **Hybrid, then rerank (final)** | 22 of 25 | 0.62 | 1.28 |
 
 - **Bigger chunks helped.**
 - **Adding each paper's title to its chunks didn't.** It sounded sensible, but search by meaning got slightly worse.
@@ -31,7 +31,7 @@ Then I tested the written answers on all 30 questions, including 5 that the pape
 
 | | First setup | Final |
 |---|---|---|
-| Correct answers | 19 of 25 | **23 of 25** |
+| Correct answers | 20 of 25 | **24 of 25** |
 | Gave up when the answer was there | 3 of 25 | 1 of 25 |
 | Every claim backed by the passages | 21 of 22 | 24 of 24 |
 | Said it doesn't know when it should | 5 of 5 | 5 of 5 |

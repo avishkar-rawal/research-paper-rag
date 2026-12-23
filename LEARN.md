@@ -67,11 +67,13 @@ The model gets five numbered passages and three rules. Use only these passages, 
 
 A second model does the marking. A model can be generous to its own writing, so the writer and the judge are different models. The judge can still be wrong, so read a few of its decisions in `eval/results/`.
 
+**Check the test itself.** An independent check of the first 10 questions found no wrong answers, but it did find unclear questions and marking that was too strict. One question asked "by how much", which had more than one right answer. For five others, good passages were marked wrong because they used different words. Fixing this moved the search scores of every setup, from 13 → 21 to 15 → 22. The best setup stayed the same.
+
 **Free limits.** Groq allows a set number of requests per minute and per day. Each result is saved as soon as it's ready, so a stopped run carries on from the next question.
 
 ## 8. What didn't work
 
-Some chunks say "our network" without naming the paper. Adding the paper's title to every chunk sounded sensible, but search by meaning got slightly worse (14 of 25, down from 16). One possible reason is that chunks from the same paper started to look more alike. We didn't test that.
+Some chunks say "our network" without naming the paper. Adding the paper's title to every chunk sounded sensible, but search by meaning got slightly worse (17 of 25, down from 19). One possible reason is that chunks from the same paper started to look more alike. We didn't test that.
 
 **"What did you try that failed?"** This one. It also shows why it's worth measuring ideas that sound obviously right.
 
