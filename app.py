@@ -20,6 +20,9 @@ mark.rag { background: #FFE14D; }
 mark.vision { background: #FF9CC8; }
 .answer { background: #fff; padding: 1.6rem 1.8rem; font-size: 1.12rem; line-height: 1.7; box-shadow: 3px 4px 0 #1D2F8F; }
 .passage { font-family: Literata, Georgia, serif; line-height: 1.7; padding-bottom: 1rem; }
+[data-testid="stPopoverButton"] [data-testid="stIconMaterial"] { font-size: 1.5rem; }
+[data-testid="stPopoverButton"] div[aria-hidden="true"] { display: none; }
+[data-testid="stHorizontalBlock"]:has(> [data-testid="stElementContainer"] h2) { padding-top: 0.65rem; }
 [data-testid="stTextInput"] input { font-size: 1.15rem; padding: 0.8rem; }
 </style>
 """
@@ -135,6 +138,22 @@ def paper_map(store, top=None):
     return plain(fig, 430)
 
 
+def title_with_info(show_title):
+    """A title on the left, and an info button at the top right of the map below it."""
+    with st.container(horizontal=True, horizontal_alignment="distribute", vertical_alignment="center"):
+        show_title()
+        with st.popover("", icon=":material/info:", type="tertiary", help="How this map is made", width="content"):
+            st.markdown(
+                "**How 384 numbers become a flat map**\n\n"
+                "The app turns each passage into 384 numbers that describe its meaning. "
+                "Nobody can draw 384 directions, so a method called t-SNE gives each passage a spot on a flat page "
+                "and keeps passages with similar meanings close together.\n\n"
+                "Dots that sit close together are usually about similar things. "
+                "The gaps between far-apart groups don't mean much, and neither does up, down, left or right.\n\n"
+                "The map is only a picture. The search itself uses all 384 numbers."
+            )
+
+
 def order_chart(before, top):
     """Lines from where search placed each passage to where the reranker moved it."""
     start = {c["id"]: n for n, c in enumerate(before, 1)}
@@ -162,11 +181,16 @@ for column, example in zip(st.columns(len(EXAMPLES)), EXAMPLES):
     if column.button(example, width="stretch"):
         st.session_state["question"] = example
 with left:
-    question = st.text_input("Your question", key="question", placeholder="What would you like to know?")
+    # Inside a form, pressing Enter and clicking Ask do the same thing
+    with st.form("ask", border=False):
+        box_side, button_side = st.columns([6, 1], vertical_alignment="bottom")
+        question = box_side.text_input("Your question", key="question", placeholder="What would you like to know?")
+        button_side.form_submit_button("Ask", type="primary", width="stretch")
 
 if not question.strip():
     st.header("Every dot is a passage")
-    st.write("Passages about similar things sit close together. Ask something to see where your question lands.")
+    title_with_info(lambda: st.write(
+        "Passages about similar things sit close together. Ask something to see where your question lands."))
     st.plotly_chart(paper_map(store), config={"displayModeBar": False})
     with st.expander("The twelve papers"):
         for paper in PAPERS:
@@ -178,7 +202,7 @@ top, before = store.search(question, BEST["mode"], BEST["rerank"], theme=theme)
 
 answer_side, map_side = st.columns([3, 2], gap="large")
 with map_side:
-    st.header("Where it looked")
+    title_with_info(lambda: st.header("Where it looked"))
     st.plotly_chart(paper_map(store, top), config={"displayModeBar": False})
     st.caption("The star is your question, placed between the five passages it used.")
 
