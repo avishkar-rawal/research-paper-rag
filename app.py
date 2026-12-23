@@ -29,13 +29,13 @@ mark.vision { background: #FF9CC8; }
 </style>
 """
 
-st.set_page_config(page_title="Ask twelve papers", page_icon="🖍️", layout="wide")
+st.set_page_config(page_title="Research Paper Q&A with RAG", page_icon="🖍️", layout="wide")
 st.markdown(STYLE, unsafe_allow_html=True)
 
-st.title("Ask twelve papers")
+st.title("Research Paper Q&A with RAG")
 st.markdown(
-    'Eight are about <mark class="rag">RAG</mark> and four about <mark class="vision">computer vision</mark>. '
-    "Each answer shows the page it came from.",
+    'Hybrid search and a reranker find the right passages in 12 papers on <mark class="rag">RAG</mark> and '
+    '<mark class="vision">computer vision</mark>. An LLM then writes the answer and cites the pages it used.',
     unsafe_allow_html=True,
 )
 
@@ -254,7 +254,7 @@ if not question.strip():
         + ("Ask" if on_phone() else "Click one to read it, or ask")
         + " something to see where your question lands."))
     show_map(store, paper_map(store), key="map")
-    with st.expander("The twelve papers"):
+    with st.expander("The 12 papers"):
         for paper in PAPERS:
             st.markdown(f"[{paper['title']}](https://arxiv.org/abs/{paper['arxiv']})")
     st.stop()

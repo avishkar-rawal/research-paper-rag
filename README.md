@@ -1,4 +1,4 @@
-# Ask twelve papers
+# Research Paper Q&A with RAG
 
 Ask a question and get an answer from 12 research papers, with the page it came from. Eight papers are about RAG (retrieval-augmented generation) and four are about computer vision.
 
