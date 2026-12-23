@@ -3,6 +3,7 @@
 import html
 import json
 import re
+import textwrap
 from pathlib import Path
 
 import numpy as np
@@ -23,6 +24,7 @@ mark.vision { background: #FF9CC8; }
 [data-testid="stPopoverButton"] [data-testid="stIconMaterial"] { font-size: 1.5rem; }
 [data-testid="stPopoverButton"] div[aria-hidden="true"] { display: none; }
 [data-testid="stHorizontalBlock"]:has(> [data-testid="stElementContainer"] h2) { padding-top: 0.65rem; }
+[class*="st-key-map"] [data-testid="stPlotlyChart"] { border: 1.5px solid #9AA6D6; border-radius: 4px; overflow: hidden; }
 [data-testid="stTextInput"] input { font-size: 1.15rem; padding: 0.8rem; }
 </style>
 """
@@ -122,6 +124,7 @@ def paper_map(store, top=None, close_up=False):
             x=[xy[c["id"]][0] for c in chunks], y=[xy[c["id"]][1] for c in chunks], mode="markers",
             marker=dict(color=colour, size=8, line=dict(color=INK, width=0.4)),
             text=[f"{c['title']}, page {c['page']}" for c in chunks], hoverinfo="text",
+            customdata=[c["id"] for c in chunks],
         )
     if top:
         spots = np.array([xy[c["id"]] for c in top])
@@ -131,10 +134,11 @@ def paper_map(store, top=None, close_up=False):
         fig.add_scatter(
             x=spots[:, 0], y=spots[:, 1], mode="markers", hoverinfo="text",
             marker=dict(color=[MARKER[c["theme"]] for c in top], size=17, line=dict(color=INK, width=2.5)),
-            text=[f"{c['title']}, page {c['page']}" for c in top],
+            text=[f"{c['title']}, page {c['page']}" for c in top], customdata=[c["id"] for c in top],
         )
         fig.add_scatter(x=[x], y=[y], mode="markers", hoverinfo="text", text=["Your question"],
                         marker=dict(color=INK, size=20, symbol="star"))
+    fig.update_traces(unselected_marker_opacity=1, selector=dict(mode="markers"))  # don't fade the rest on a click
     plain(fig, 460)
     if close_up:
         reach = 1.3 * max(np.abs(spots - [x, y]).max(), 1)
@@ -153,11 +157,37 @@ def on_phone():
     return "Mobi" in st.context.headers.get("User-Agent", "")
 
 
-def show_map(fig):
-    st.plotly_chart(fig, config={
-        "displayModeBar": not on_phone(), "displaylogo": False,
-        "modeBarButtons": [["zoomIn2d", "zoomOut2d", "resetScale2d"]],
-    })
+def passage_popup(chunk):
+    """The start of the passage, with a link that opens the paper at the same page."""
+    @st.dialog(f"{chunk['title']}, page {chunk['page']}")
+    def popup():
+        start = html.escape(textwrap.shorten(chunk["text"], 350, placeholder="...")).replace("$", "&#36;")
+        st.markdown(f'<div class="passage">{start}</div>', unsafe_allow_html=True)
+        arxiv = next(p["arxiv"] for p in PAPERS if p["id"] == chunk["paper"])
+        st.link_button(f"Read page {chunk['page']} on arXiv", f"https://arxiv.org/pdf/{arxiv}#page={chunk['page']}")
+    popup()
+
+
+@st.fragment  # a click redraws only the map, not the whole page
+def show_map(store, fig, key):
+    """Show the map, and open a passage when its dot is clicked."""
+    def remember_click():
+        points = st.session_state[key].selection.points
+        if points:
+            st.session_state["last_dot"] = points[0].get("customdata")  # the star has none
+        # Clicking the same dot again arrives as "nothing selected", so open the last one again
+        st.session_state["clicked"] = st.session_state.get("last_dot")
+
+    # Streamlit turns dragging back on when dots can be clicked, so phones do without clicks
+    on_select = "ignore" if on_phone() else remember_click
+    with st.container(key=key.replace(" ", "-") + "-box"):
+        st.plotly_chart(fig, key=key, on_select=on_select, selection_mode="points", config={
+            "displayModeBar": not on_phone(), "scrollZoom": not on_phone(), "displaylogo": False,
+            "modeBarButtons": [["zoomIn2d", "zoomOut2d", "resetScale2d"]],
+        })
+    clicked = st.session_state.pop("clicked", None)
+    if clicked:
+        passage_popup(store.chunks[clicked])
 
 
 def title_with_info(show_title):
@@ -177,10 +207,10 @@ def title_with_info(show_title):
 
 
 @st.fragment  # the switch redraws only this part, not the whole page
-def show_answer_map(store, top):
+def show_answer_map(store, top, question):
     title_with_info(lambda: st.header("Where it looked"))
     close_up = on_phone() and st.toggle("Zoom in on my question")
-    show_map(paper_map(store, top, close_up))
+    show_map(store, paper_map(store, top, close_up), key=f"map {question}")
     st.caption("The star is your question, placed between the five passages it used.")
 
 
@@ -220,8 +250,10 @@ with left:
 if not question.strip():
     st.header("Every dot is a passage")
     title_with_info(lambda: st.write(
-        "Passages about similar things sit close together. Ask something to see where your question lands."))
-    show_map(paper_map(store))
+        "Passages about similar things sit close together. "
+        + ("Ask" if on_phone() else "Click one to read it, or ask")
+        + " something to see where your question lands."))
+    show_map(store, paper_map(store), key="map")
     with st.expander("The twelve papers"):
         for paper in PAPERS:
             st.markdown(f"[{paper['title']}](https://arxiv.org/abs/{paper['arxiv']})")
@@ -232,7 +264,7 @@ top, before = store.search(question, BEST["mode"], BEST["rerank"], theme=theme)
 
 answer_side, map_side = st.columns([3, 2], gap="large")
 with map_side:
-    show_answer_map(store, top)
+    show_answer_map(store, top, question)
 
 with answer_side:
     st.header("Answer")
