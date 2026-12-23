@@ -1,0 +1,166 @@
+[
+  {
+    "id": 31,
+    "question": "What is the difference between RAG-Sequence and RAG-Token?",
+    "answerable": true,
+    "theme": "RAG",
+    "paper": "rag",
+    "reference": "RAG-Sequence uses the same retrieved document for the whole answer. RAG-Token can use a different document for each token.",
+    "evidence": [
+      "uses the same retrieved document to generate the complete sequence",
+      "different latent document for each target token"
+    ]
+  },
+  {
+    "id": 32,
+    "question": "How many training examples did DPR need before it beat BM25?",
+    "answerable": true,
+    "theme": "RAG",
+    "paper": "dpr",
+    "reference": "Only 1,000.",
+    "evidence": [
+      "trained using 1,000 examples already outperforms BM25",
+      "trained using only 1,000 examples already outperforms BM25"
+    ]
+  },
+  {
+    "id": 33,
+    "question": "Without fine-tuning, are BERT's sentence embeddings better or worse than averaging GloVe word vectors?",
+    "answerable": true,
+    "theme": "RAG",
+    "paper": "sbert",
+    "reference": "Worse. Averaged GloVe scores 61.32 on average, against 54.81 for averaged BERT and 29.19 for BERT's CLS output.",
+    "evidence": [
+      "often worse than averaging GloVe",
+      "worse than computing average GloVe",
+      "Avg. GloVe embeddings 55.14"
+    ]
+  },
+  {
+    "id": 34,
+    "question": "How long did it take to fine-tune the BERT re-ranker, and on what hardware?",
+    "answerable": true,
+    "theme": "RAG",
+    "paper": "rerank",
+    "reference": "About 30 hours on a TPU.",
+    "evidence": [
+      "takes approximately 30 hours"
+    ]
+  },
+  {
+    "id": 35,
+    "question": "Can giving GPT-3.5-Turbo documents make its answers worse than giving it none?",
+    "answerable": true,
+    "theme": "RAG",
+    "paper": "lost",
+    "reference": "Yes. When the answer sits in the middle of the documents, it can score lower than the 56.1% it gets without any.",
+    "evidence": [
+      "lower than its performance when predicting without any documents",
+      "lower than performance without any input documents"
+    ]
+  },
+  {
+    "id": 36,
+    "question": "How does Ragas work out the answer relevance score?",
+    "answerable": true,
+    "theme": "RAG",
+    "paper": "ragas",
+    "reference": "It has an LLM write questions that the answer would fit, then averages how similar their embeddings are to the original question.",
+    "evidence": [
+      "generate n potential questions",
+      "AR, for question q is then computed"
+    ]
+  },
+  {
+    "id": 37,
+    "question": "How can you stop an LLM judge from favouring whichever answer comes first?",
+    "answerable": true,
+    "theme": "RAG",
+    "paper": "judge",
+    "reference": "Ask it twice with the answers swapped and count a win only if the same answer wins both times (otherwise a tie). Putting the answers in random order also helps at a large scale.",
+    "evidence": [
+      "call a judge twice by swapping",
+      "assign positions randomly"
+    ]
+  },
+  {
+    "id": 38,
+    "question": "Which model wrote the example reflection tokens that Self-RAG's critic learned from?",
+    "answerable": true,
+    "theme": "RAG",
+    "paper": "selfrag",
+    "reference": "GPT-4.",
+    "evidence": [
+      "by prompting a propriety LM (i.e., GPT-4",
+      "prompting GPT-4 to generate reflection tokens"
+    ]
+  },
+  {
+    "id": 39,
+    "question": "Is the 152-layer ResNet more expensive to run than the VGG networks?",
+    "answerable": true,
+    "theme": "Computer vision",
+    "paper": "resnet",
+    "reference": "No. It is 8 times deeper but needs less computation, 11.3 billion FLOPs against 15.3 and 19.6 billion for VGG-16 and VGG-19.",
+    "evidence": [
+      "8× deeper than VGG nets [41] but still having lower complexity",
+      "while still having lower complexity than VGG",
+      "still has lower complexity than VGG-16/19"
+    ]
+  },
+  {
+    "id": 40,
+    "question": "Why does YOLO have trouble with flocks of birds?",
+    "answerable": true,
+    "theme": "Computer vision",
+    "paper": "yolo",
+    "reference": "They are small objects in groups, and each grid cell can predict only two boxes and one class.",
+    "evidence": [
+      "each grid cell only predicts two boxes",
+      "flocks of birds"
+    ]
+  },
+  {
+    "id": 41,
+    "question": "How does U-Net learn to separate cells that touch each other?",
+    "answerable": true,
+    "theme": "Computer vision",
+    "paper": "unet",
+    "reference": "With a weighted loss that makes the thin background borders between touching cells count more during training.",
+    "evidence": [
+      "separating background labels between touching cells",
+      "small separation borders"
+    ]
+  },
+  {
+    "id": 42,
+    "question": "Did 2D position embeddings work better than 1D ones in the Vision Transformer?",
+    "answerable": true,
+    "theme": "Computer vision",
+    "paper": "vit",
+    "reference": "No, there was no significant gain, so it uses simple learnable 1D ones.",
+    "evidence": [
+      "more advanced 2D-aware position embeddings",
+      "2D-aware embedding variants do not yield improvements",
+      "1-D Pos. Emb. 0.64206"
+    ]
+  },
+  {
+    "id": 43,
+    "question": "How does HyDE use a made-up document to improve search?",
+    "answerable": false,
+    "theme": "RAG"
+  },
+  {
+    "id": 44,
+    "question": "How many dollars did it cost to train Self-RAG?",
+    "answerable": false,
+    "theme": "RAG"
+  },
+  {
+    "id": 45,
+    "question": "How does CLIP learn to match pictures with captions?",
+    "answerable": false,
+    "theme": "Computer vision"
+  }
+]
