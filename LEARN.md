@@ -82,7 +82,7 @@ Fixing this moved the search scores from 13 → 21 to 17 → 24. The best setup 
 
 ## 8. What didn't work
 
-Some chunks say "our network" without naming the paper. Adding the paper's title to every chunk sounded sensible, but it found no more passages (20 of 25 either way) and placed the right ones lower (MRR fell from 0.58 to 0.51). One possible reason is that chunks from the same paper started to look more alike. We didn't test that.
+Some chunks say "our network" without naming the paper. Adding the paper's title to every chunk sounded sensible, but it found no more passages (20 of 25 either way) and placed the right ones lower (MRR fell from 0.57 to 0.51). One possible reason is that chunks from the same paper started to look more alike. We didn't test that.
 
 **"What did you try that failed?"** This one. It also shows why it's worth measuring ideas that sound obviously right.
 
