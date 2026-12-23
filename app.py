@@ -112,7 +112,7 @@ def plain(fig, height):
     return fig
 
 
-def paper_map(store, top=None):
+def paper_map(store, top=None, close_up=False):
     """Every passage is a dot. The passages used for the answer are joined to the question."""
     xy = map_positions(BEST["chunk_size"])
     fig = go.Figure()
@@ -135,7 +135,29 @@ def paper_map(store, top=None):
         )
         fig.add_scatter(x=[x], y=[y], mode="markers", hoverinfo="text", text=["Your question"],
                         marker=dict(color=INK, size=20, symbol="star"))
-    return plain(fig, 430)
+    plain(fig, 460)
+    if close_up:
+        reach = 1.3 * max(np.abs(spots - [x, y]).max(), 1)
+        fig.update_xaxes(range=[x - reach, x + reach])
+        fig.update_yaxes(range=[y - reach, y + reach])
+    if not on_phone():
+        fig.update_layout(
+            dragmode="pan", margin_t=36,  # room for the zoom buttons
+            modebar=dict(color=INK, activecolor=INK, bgcolor="rgba(0,0,0,0)"),
+        )
+    return fig
+
+
+def on_phone():
+    """On a phone, dragging the map would stop the page from scrolling, so phones get a switch instead."""
+    return "Mobi" in st.context.headers.get("User-Agent", "")
+
+
+def show_map(fig):
+    st.plotly_chart(fig, config={
+        "displayModeBar": not on_phone(), "displaylogo": False,
+        "modeBarButtons": [["zoomIn2d", "zoomOut2d", "resetScale2d"]],
+    })
 
 
 def title_with_info(show_title):
@@ -152,6 +174,14 @@ def title_with_info(show_title):
                 "The gaps between far-apart groups don't mean much, and neither does up, down, left or right.\n\n"
                 "The map is only a picture. The search itself uses all 384 numbers."
             )
+
+
+@st.fragment  # the switch redraws only this part, not the whole page
+def show_answer_map(store, top):
+    title_with_info(lambda: st.header("Where it looked"))
+    close_up = on_phone() and st.toggle("Zoom in on my question")
+    show_map(paper_map(store, top, close_up))
+    st.caption("The star is your question, placed between the five passages it used.")
 
 
 def order_chart(before, top):
@@ -191,7 +221,7 @@ if not question.strip():
     st.header("Every dot is a passage")
     title_with_info(lambda: st.write(
         "Passages about similar things sit close together. Ask something to see where your question lands."))
-    st.plotly_chart(paper_map(store), config={"displayModeBar": False})
+    show_map(paper_map(store))
     with st.expander("The twelve papers"):
         for paper in PAPERS:
             st.markdown(f"[{paper['title']}](https://arxiv.org/abs/{paper['arxiv']})")
@@ -202,9 +232,7 @@ top, before = store.search(question, BEST["mode"], BEST["rerank"], theme=theme)
 
 answer_side, map_side = st.columns([3, 2], gap="large")
 with map_side:
-    title_with_info(lambda: st.header("Where it looked"))
-    st.plotly_chart(paper_map(store, top), config={"displayModeBar": False})
-    st.caption("The star is your question, placed between the five passages it used.")
+    show_answer_map(store, top)
 
 with answer_side:
     st.header("Answer")
