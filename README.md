@@ -32,12 +32,16 @@ Then I tested the written answers on all 30 questions, including 5 that the pape
 
 | | First setup | Final |
 |---|---|---|
-| Correct answers | 20 of 25 | **24 of 25** |
+| Correct answers | 21 of 25 | **24 of 25** |
 | Gave up when the answer was there | 3 of 25 | 1 of 25 |
-| Every claim backed by the passages | 21 of 22 | 24 of 24 |
+| Every claim backed by the passages | 16 of 22 | 21 of 24 |
 | Said it doesn't know when it should | 5 of 5 | 5 of 5 |
 
-A different model from the one writing the answers did the marking. I reviewed all 30 questions myself, after an AI agent had checked each one against the papers.
+An answer can be correct and still include a detail that the passages don't back up. That's why the third row is lower than the first.
+
+**How the answers were marked.** Every answer was checked twice. First, an LLM that didn't write the answers marked them. Then an AI assistant read each one again next to its passages and corrected the marks that were wrong. All the tables show the numbers after both checks. The 11 changed marks, with reasons, are in `eval/second_check.json`.
+
+I reviewed all 30 questions myself, after an AI agent had checked each one against the papers.
 
 **Keep in mind** that this is a small test. One question is 4 percentage points, and I chose the setup using the same questions, so the final score is probably too generous. That's why I tested it again.
 
@@ -50,13 +54,13 @@ I froze the setup and then tested it once on 15 new questions that had played no
 | Right passage in top 5 | 24 of 25 | **9 of 12** |
 | Correct answers | 24 of 25 | **9 of 12** |
 | Gave up when the answer was there | 1 of 25 | 1 of 12 |
-| Every claim backed by the passages | 24 of 24 | 10 of 11 |
+| Every claim backed by the passages | 21 of 24 | 8 of 11 |
 | Said it doesn't know when it should | 5 of 5 | 3 of 3 |
 
 The new score is lower, and I trust it more. All three misses began in the search. The right passage wasn't in the top 5, so the model gave up once and answered wrongly twice.
 
 - **Reranking can hurt.** For "How does Ragas work out the answer relevance score?", the right passage was 3rd before reranking and 7th after, just outside the five the model sees.
-- **The marking model was too kind.** It said 10 of 11 answers were fully backed. Reading them again found two it should have failed, so 8 of 11 is fairer. One used a result about maths questions to answer a question about answer order. The other compared two averages from different tables. The older 24 of 24 hasn't had this second reading.
+- **Even correct answers can add things.** About a quarter of the new answers included a claim the passages don't back up. One reached the right conclusion, but compared two averages from different tables.
 
 I haven't changed the setup since. If I had, these questions would no longer be a fair test.
 

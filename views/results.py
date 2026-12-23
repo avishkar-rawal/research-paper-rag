@@ -11,21 +11,19 @@ import streamlit as st
 EVAL = Path(__file__).parents[1] / "eval"
 RESULTS = EVAL / "results"
 
-# Two answers the marking model passed, but shouldn't have
-TOO_KIND = {
-    33: "The conclusion is right, but it compares two averages from different tables. The marking model missed this.",
-    37: "It uses a result about maths questions to answer a question about answer order. "
-        "The marking model said this answer was backed by the passages.",
-}
-
-
 def load_questions(name):
     return json.loads((EVAL / name).read_text(encoding="utf-8"))
 
 
 def load_answers(name):
-    rows = pd.read_json(RESULTS / f"{name}.jsonl", lines=True)
-    return rows.set_index("id")
+    """The LLM's marks, with the mistakes found in the second check put right."""
+    rows = pd.read_json(RESULTS / f"{name}.jsonl", lines=True).set_index("id")
+    rows = rows.astype({"correct": object, "supported": object})  # refused answers have no marks
+    for fix in second_check:
+        if fix["setup"] == name:
+            for column, value in fix["change"].items():
+                rows.loc[fix["id"], column] = value
+    return rows
 
 
 def bar(label, right, total, key=False):
@@ -53,6 +51,7 @@ def verdict(row):
 log = pd.read_csv(RESULTS / "search_log.csv").set_index("id")
 start, final, new = (log[log["setup"] == name] for name in ("start", "final", "new"))
 old_questions, new_questions = load_questions("questions.json"), load_questions("new_questions.json")
+second_check = load_questions("second_check.json")
 answers = {name: load_answers(name) for name in ("start", "final", "new")}
 
 st.title("How well does it work?")
@@ -89,8 +88,16 @@ st.table(pd.DataFrame(
     index=["Correct answers", "Gave up when the answer was there", "Every claim backed by the passages",
            "Said it doesn't know when it should"],
 ))
-st.caption("A different LLM from the one writing the answers did the marking. It was too kind to two of the new answers. "
-           "Reading them again, 8 of 11 were fully backed by the passages, not 10.")
+st.caption("An answer can be correct and still include a detail that the passages don't back up.")
+with st.expander("How the answers were marked"):
+    st.write("Every answer was checked twice. First, an LLM that didn't write the answers marked them. "
+             "Then an AI assistant read each one again next to its passages and corrected the marks that were wrong. "
+             "The table shows the numbers after both checks.")
+    st.write(f"The second check changed {len(second_check)} marks.")
+    names = {"start": "first setup", "final": "final setup", "new": "final setup, new questions"}
+    asked = {q["id"]: q["question"] for q in old_questions + new_questions}
+    for fix in second_check:
+        st.markdown(f"- **{asked[fix['id']]}** ({names[fix['setup']]}) {fix['reason']}")
 
 st.header("What went wrong on the new questions")
 st.write("All three misses began in the search. The right passage wasn't in the five that the LLM reads, "
@@ -111,8 +118,9 @@ for q in new_questions:
             st.markdown(f"**The correct answer**\n\n{q['reference']}")
         else:
             st.markdown("The papers don't answer this, so refusing is right.")
-        if q["id"] in TOO_KIND:
-            st.markdown(f"**On a second reading**\n\n{TOO_KIND[q['id']]}")
+        for fix in second_check:
+            if (fix["setup"], fix["id"]) == ("new", q["id"]):
+                st.markdown(f"**Why it isn't fully backed by the passages**\n\n{fix['reason']}")
 
 st.header("The setups I compared")
 st.write("Each setup was tested on the same 25 questions. I changed the passage size first, then added paper titles, "

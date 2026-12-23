@@ -1,0 +1,90 @@
+[
+  {
+    "setup": "start",
+    "id": 8,
+    "change": {
+      "supported": false
+    },
+    "reason": "It says mean pooling is the default, but none of the five passages say so. They only show that it scored best."
+  },
+  {
+    "setup": "start",
+    "id": 12,
+    "change": {
+      "supported": false
+    },
+    "reason": "It says the experiments prove its advice, but the passages only describe how the experiment was set up. It also adds a reason the passages don't give."
+  },
+  {
+    "setup": "start",
+    "id": 18,
+    "change": {
+      "supported": false
+    },
+    "reason": "It blames vanishing gradients, but the passage says that problem has been largely solved."
+  },
+  {
+    "setup": "start",
+    "id": 19,
+    "change": {
+      "correct": true
+    },
+    "reason": "3.57% is the right number, so the answer counts as correct. It still isn't fully backed, because the score came from the test set and not the validation set."
+  },
+  {
+    "setup": "start",
+    "id": 22,
+    "change": {
+      "supported": false
+    },
+    "reason": "It credits the network's shape for needing few images. The passages don't say that."
+  },
+  {
+    "setup": "start",
+    "id": 24,
+    "change": {
+      "supported": false
+    },
+    "reason": "It says the patches are projected into fewer dimensions. The passages don't say that."
+  },
+  {
+    "setup": "final",
+    "id": 4,
+    "change": {
+      "supported": false
+    },
+    "reason": "It gives the right answer, but also describes how the reader model gets its negatives as if that were how DPR gets them."
+  },
+  {
+    "setup": "final",
+    "id": 18,
+    "change": {
+      "supported": false
+    },
+    "reason": "It says deeper networks may not converge at all. The passages only suggest that they converge slowly."
+  },
+  {
+    "setup": "final",
+    "id": 25,
+    "change": {
+      "supported": false
+    },
+    "reason": "It says larger models reach their full potential with ImageNet-21k. The passage says that only happens with JFT-300M."
+  },
+  {
+    "setup": "new",
+    "id": 33,
+    "change": {
+      "supported": false
+    },
+    "reason": "The conclusion is right, but it compares two averages from different tables."
+  },
+  {
+    "setup": "new",
+    "id": 37,
+    "change": {
+      "supported": false
+    },
+    "reason": "It uses a result about marking maths questions to answer a question about answer order."
+  }
+]

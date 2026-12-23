@@ -189,8 +189,19 @@ def run_answers(name, batch=5):
     print(f"{name}: {len(questions) - len(pending(questions, path))} of {len(questions)} done")
 
 
+def load_marks(name):
+    """The judge's marks, with the mistakes found in the second check put right."""
+    rows = pd.read_json(RESULTS / f"{name}.jsonl", lines=True).set_index("id")
+    rows = rows.astype({"correct": object, "supported": object})  # refused answers have no marks
+    for fix in json.loads((ROOT / "eval" / "second_check.json").read_text(encoding="utf-8")):
+        if fix["setup"] == name:
+            for column, value in fix["change"].items():
+                rows.loc[fix["id"], column] = value
+    return rows
+
+
 def summarise(name):
-    rows = pd.read_json(RESULTS / f"{name}.jsonl", lines=True)
+    rows = load_marks(name)
     can, cannot = rows[rows["answerable"]], rows[~rows["answerable"]]
     judged = can[~can["refused"]]
     return {

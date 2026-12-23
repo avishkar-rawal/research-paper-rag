@@ -65,7 +65,9 @@ The model gets five numbered passages and three rules. Use only these passages, 
 - *Backed by the passages* means it didn't add things of its own.
 - *Refusals* are good for the 5 questions the papers can't answer, and bad for the other 25.
 
-A second model does the marking. A model can be generous to its own writing, so the writer and the judge are different models. The judge can still be wrong, so read a few of its decisions in `eval/results/`.
+A second model does the marking. A model can be generous to its own writing, so the writer and the judge are different models. The judge can still be wrong, so every answer was read a second time next to its passages. That changed 11 marks out of 57 answers, nearly all because the judge had missed a claim the passages don't back up. The final counts are 16 of 22 for the first setup, 21 of 24 for the final one and 8 of 11 for the new questions. The reasons are in `eval/second_check.json`.
+
+**"Can you trust an LLM as a judge?"** For whether an answer is correct, mostly. It was much weaker at spotting small claims the passages don't support, so check those yourself.
 
 **Check the test itself.** All 30 questions were checked against the papers, first by an AI agent and then by hand. No answer was wrong, but the check found two other problems:
 
@@ -82,7 +84,7 @@ Fixing this moved the search scores from 13 → 21 to 17 → 24. The best setup 
 
 **A second test on new questions.** Choosing the setup and scoring it on the same questions is like reporting your score on a practice exam. So 15 new questions (12 with an answer) were written after the setup was final, and run once. Search found the right passage for 9 of 12, down from 24 of 25. This is called a *held-out* test set.
 
-All three misses began in the search. In one, the reranker itself moved the right passage from 3rd to 7th. The judge was also too kind to two answers, which only showed up by reading them.
+All three misses began in the search. In one, the reranker itself moved the right passage from 3rd to 7th.
 
 **"Why did your score drop?"** The first score was partly the setup fitting its own test questions, and 12 questions is few enough for luck to matter too. The second one is closer to what a new user would see.
 
