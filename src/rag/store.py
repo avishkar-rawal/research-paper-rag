@@ -1,6 +1,7 @@
 """Step 2: embed the chunks, store them in Chroma, and search them."""
 
 import re
+import time
 from functools import lru_cache
 
 import chromadb
@@ -106,14 +107,25 @@ class Store:
         scores = reranker().predict(pairs, batch_size=8)
         return sorted(ids, key=dict(zip(ids, scores)).get, reverse=True)
 
-    def search(self, question, mode="hybrid", rerank=False, k=5, shortlist=20, theme=None):
-        """mode is "meaning", "words" or "hybrid". Returns the top k chunks and the shortlist."""
+    def search(self, question, mode="hybrid", rerank=False, k=5, shortlist=20, theme=None, times=None):
+        """mode is "meaning", "words" or "hybrid". Returns the top k chunks and the shortlist.
+
+        Pass a dict as times to get the seconds each step took.
+        """
+        times = {} if times is None else times
         rankings = []
+        start = time.perf_counter()
         if mode in ("meaning", "hybrid"):
             rankings.append(list(self.by_meaning(question, shortlist, theme)))
+            times["meaning"] = time.perf_counter() - start
+        start = time.perf_counter()
         if mode in ("words", "hybrid"):
             rankings.append(list(self.by_words(question, shortlist, theme)))
+            times["words"] = time.perf_counter() - start
 
         before = merge_rankings(rankings)[:shortlist]
+        start = time.perf_counter()
         after = self.rerank(question, before) if rerank else before
+        if rerank:
+            times["rerank"] = time.perf_counter() - start
         return [self.chunks[i] for i in after[:k]], [self.chunks[i] for i in before]

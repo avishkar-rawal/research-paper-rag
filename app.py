@@ -4,6 +4,7 @@ import html
 import json
 import re
 import textwrap
+import time
 from pathlib import Path
 
 import numpy as np
@@ -56,7 +57,9 @@ EXAMPLES = json.loads(Path(__file__).with_name("examples.json").read_text(encodi
 
 @st.cache_resource(show_spinner="Opening the papers. The first time takes a few minutes...")
 def load_store():
-    return Store(BEST["chunk_size"], BEST["titles"])
+    store = Store(BEST["chunk_size"], BEST["titles"])
+    store.search("warm up", BEST["mode"], BEST["rerank"])  # so loading the models isn't timed
+    return store
 
 
 @st.cache_data(show_spinner="Drawing the map...")
@@ -90,6 +93,18 @@ def show_answer(box, text, chunks):
     safe = safe.replace("</mark><mark", "</mark> <mark")
     safe = re.sub(r"(<mark[^>]*>[^<]*</mark>)(\s*\1)+", r"\1", safe)  # same page cited twice in a row
     box.markdown(f'<div class="answer">{safe}</div>', unsafe_allow_html=True)
+
+
+def time_line(times, writing=None):
+    """One sentence on how long each step took. writing is None if nothing was written just now."""
+    def seconds(t):
+        return "under 0.01 s" if t < 0.01 else f"{t:.2f} s" if t < 1 else f"{t:.1f} s"
+
+    steps = [f"{seconds(times['meaning'])} to search by meaning", f"{seconds(times['words'])} to search by words",
+             f"{seconds(times['rerank'])} to rerank"]
+    if writing is not None:
+        steps.append(f"{seconds(writing)} to write the answer")
+    return f"It took {', '.join(steps[:-1])} and {steps[-1]}."
 
 
 def show_passage(chunk, answer_text):
@@ -324,7 +339,8 @@ if not question.strip():
     st.stop()
 
 theme = None if choice == "All papers" else choice
-top, before = store.search(question, BEST["mode"], BEST["rerank"], theme=theme)
+times = {}
+top, before = store.search(question, BEST["mode"], BEST["rerank"], theme=theme, times=times)
 
 answer_side, map_side = st.columns([3, 2], gap="large")
 with map_side:
@@ -335,23 +351,28 @@ with answer_side:
     box = st.empty()
     key = (question, choice)
     answers = st.session_state.setdefault("answers", {})
-    text = answers.get(key, "")
+    text, writing = answers.get(key, ("", None))
     saved = EXAMPLES.get(question)
-    if saved and saved["passages"] == [c["id"] for c in top]:
-        text = saved["answer"]
+    was_saved = bool(saved) and saved["passages"] == [c["id"] for c in top]
+    if was_saved:
+        text, writing = saved["answer"], None
     try:
         if not text:
             box.markdown('<div class="answer">Reading the passages...</div>', unsafe_allow_html=True)
+            start = time.perf_counter()
             for piece in stream_answer(question, top, retries=0):
                 text += piece
                 show_answer(box, text, top)
-            answers[key] = text
+            writing = time.perf_counter() - start
+            answers[key] = text, writing
         show_answer(box, text, top)
     except RateLimitError as error:
         text = ""
         box.warning(limit_message(error))
     except (APIError, RuntimeError) as error:
         box.error(f"No answer from Groq. Check your connection and the key in .env. Details: {error}")
+
+    st.caption(time_line(times, writing) + (" This example's answer was written earlier and saved." if was_saved else ""))
 
     used = [n for n in cited(text) if n <= len(top)]
     if text and not refused(text) and used:
