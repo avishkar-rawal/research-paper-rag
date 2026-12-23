@@ -98,7 +98,7 @@ def show_answer(box, text, chunks):
 def time_line(times, writing=None):
     """One sentence on how long each step took. writing is None if nothing was written just now."""
     def seconds(t):
-        return "under 0.01 s" if t < 0.01 else f"{t:.2f} s" if t < 1 else f"{t:.1f} s"
+        return "**under 0.01 s**" if t < 0.01 else f"**{t:.2f} s**" if t < 1 else f"**{t:.1f} s**"
 
     steps = [f"{seconds(times['meaning'])} to search by meaning", f"{seconds(times['words'])} to search by words",
              f"{seconds(times['rerank'])} to rerank"]
