@@ -1,9 +1,9 @@
 chunk_size,titles,search,found_in_top_5,questions,mrr,found_in_shortlist,seconds_per_question
-500,False,meaning,12,25,0.259,20,0.02
-1000,False,meaning,15,25,0.337,22,0.02
-1500,False,meaning,19,25,0.493,22,0.02
-1500,True,meaning,17,25,0.415,22,0.02
-1500,False,words,22,25,0.571,25,0.0
-1500,False,hybrid,21,25,0.551,25,0.02
-1500,False,meaning + rerank,21,25,0.591,22,1.3
-1500,False,hybrid + rerank,22,25,0.618,25,1.28
+500,False,meaning,16,25,0.378,21,0.02
+1000,False,meaning,17,25,0.449,23,0.02
+1500,False,meaning,20,25,0.575,22,0.02
+1500,True,meaning,20,25,0.508,23,0.02
+1500,False,words,21,25,0.62,25,0.0
+1500,False,hybrid,23,25,0.645,25,0.02
+1500,False,meaning + rerank,22,25,0.638,22,1.25
+1500,False,hybrid + rerank,24,25,0.691,25,1.27

@@ -47,7 +47,7 @@ class Store:
         """titles adds the paper's title to each chunk when searching.
 
         The idea was that a chunk saying "our network" doesn't say whose network it is.
-        It made our results slightly worse, so it's off.
+        It didn't help in our tests, so it's off.
         """
         self.titles = titles
         client = chromadb.PersistentClient(path=str(DATA / "chroma"))

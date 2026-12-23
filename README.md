@@ -8,22 +8,23 @@ The main goal was to find out what actually makes the answers better, by changin
 
 ## What I found
 
-The first setup found the right passage for 15 of 25 questions. The final one finds 22.
+The first setup found the right passage for 17 of 25 questions. The final one finds 24.
 
 | Chunk size | Search | Right passage in top 5 | MRR | Seconds per question |
 |---|---|---|---|---|
-| 500 | By meaning | 12 of 25 | 0.26 | 0.02 |
-| 1,000 | By meaning (first setup) | 15 of 25 | 0.34 | 0.02 |
-| 1,500 | By meaning | 19 of 25 | 0.49 | 0.02 |
-| 1,500 | By meaning, with titles | 17 of 25 | 0.41 | 0.02 |
-| 1,500 | By words | 22 of 25 | 0.57 | under 0.01 |
-| 1,500 | Hybrid | 21 of 25 | 0.55 | 0.02 |
-| 1,500 | By meaning, then rerank | 21 of 25 | 0.59 | 1.3 |
-| 1,500 | **Hybrid, then rerank (final)** | 22 of 25 | 0.62 | 1.28 |
+| 500 | By meaning | 16 of 25 | 0.38 | 0.02 |
+| 1,000 | By meaning (first setup) | 17 of 25 | 0.45 | 0.02 |
+| 1,500 | By meaning | 20 of 25 | 0.57 | 0.02 |
+| 1,500 | By meaning, with titles | 20 of 25 | 0.51 | 0.02 |
+| 1,500 | By words | 21 of 25 | 0.62 | under 0.01 |
+| 1,500 | Hybrid | 23 of 25 | 0.65 | 0.02 |
+| 1,500 | By meaning, then rerank | 22 of 25 | 0.64 | 1.25 |
+| 1,500 | **Hybrid, then rerank (final)** | 24 of 25 | 0.69 | 1.27 |
 
 - **Bigger chunks helped.**
-- **Adding each paper's title to its chunks didn't.** It sounded sensible, but search by meaning got slightly worse.
-- **Plain word search did very well.** It found as many as the final setup. The final setup places the right passage a little higher, and takes much longer per question.
+- **Adding each paper's title to its chunks didn't.** It sounded sensible, but it found no more passages and placed the right ones lower.
+- **Combining the two kinds of search helped.** Hybrid search found more than search by meaning or by words alone.
+- **Reranking added a little more**, at the cost of about a second per question.
 
 *MRR* is 1 when the right passage always comes first, and lower the further down it is.
 
@@ -36,7 +37,7 @@ Then I tested the written answers on all 30 questions, including 5 that the pape
 | Every claim backed by the passages | 21 of 22 | 24 of 24 |
 | Said it doesn't know when it should | 5 of 5 | 5 of 5 |
 
-A different model from the one writing the answers did the marking.
+A different model from the one writing the answers did the marking. I reviewed all 30 questions myself, after an AI agent had checked each one against the papers.
 
 **Keep in mind** that this is a small test. One question is 4 percentage points, and I chose the setup using the same questions, so the final score is probably a little generous.
 

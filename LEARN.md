@@ -36,7 +36,7 @@ An embedding is a list of numbers that stands for the meaning of a text. Ours ha
 
 Hybrid search uses both. Their scores can't be compared, so we merge by position instead. A chunk near the top of both lists wins. This is called reciprocal rank fusion.
 
-**"Why not just use embeddings?"** On our questions, plain word search beat them. Many of the questions name a paper or a method, which suits word search.
+**"Why not just use embeddings?"** They miss things. On our questions, word search found the right passage 21 times out of 25, search by meaning 20 times, and both together 23. Many of the questions name a paper or a method, which suits word search.
 
 ## 5. Reranking
 
@@ -67,13 +67,22 @@ The model gets five numbered passages and three rules. Use only these passages, 
 
 A second model does the marking. A model can be generous to its own writing, so the writer and the judge are different models. The judge can still be wrong, so read a few of its decisions in `eval/results/`.
 
-**Check the test itself.** An independent check of the first 10 questions found no wrong answers, but it did find unclear questions and marking that was too strict. One question asked "by how much", which had more than one right answer. For five others, good passages were marked wrong because they used different words. Fixing this moved the search scores of every setup, from 13 → 21 to 15 → 22. The best setup stayed the same.
+**Check the test itself.** All 30 questions were checked against the papers, first by an AI agent and then by hand. No answer was wrong, but the check found two other problems:
+
+- *Unclear questions.* One asked "by how much", which had more than one right answer.
+- *Unfair marking.* Good passages were marked wrong because they used different words, and a few were marked right for only mentioning the topic.
+
+Fixing this moved the search scores from 13 → 21 to 17 → 24. The best setup stayed the same, but one conclusion didn't. Before the fixes, plain word search seemed as good as the final setup. Afterwards it was three questions behind.
+
+**"How do you know your test is any good?"** Tell this story.
+
+**Questions with no answer.** The five trick questions are close to the topic but missing from the papers. An unrelated question would be too easy to refuse.
 
 **Free limits.** Groq allows a set number of requests per minute and per day. Each result is saved as soon as it's ready, so a stopped run carries on from the next question.
 
 ## 8. What didn't work
 
-Some chunks say "our network" without naming the paper. Adding the paper's title to every chunk sounded sensible, but search by meaning got slightly worse (17 of 25, down from 19). One possible reason is that chunks from the same paper started to look more alike. We didn't test that.
+Some chunks say "our network" without naming the paper. Adding the paper's title to every chunk sounded sensible, but it found no more passages (20 of 25 either way) and placed the right ones lower (MRR fell from 0.58 to 0.51). One possible reason is that chunks from the same paper started to look more alike. We didn't test that.
 
 **"What did you try that failed?"** This one. It also shows why it's worth measuring ideas that sound obviously right.
 
