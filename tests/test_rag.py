@@ -2,7 +2,7 @@
 
 import json
 
-from rag.answer import cited, refused
+from rag.answer import cited, limit_message, refused
 from rag.evaluate import pending, reciprocal_rank
 from rag.load import clean, split_pages
 from rag.store import merge_rankings
@@ -33,6 +33,13 @@ def test_citations_and_refusals_are_recognised():
     assert cited("It uses a retriever [2][1]. Also 【3】.") == [1, 2, 3]
     assert refused("I couldn’t find this in the papers.")
     assert not refused("Yes, it does [1].")
+
+
+def test_daily_and_minute_limits_get_different_messages():
+    daily = "Rate limit reached on requests per day (RPD): Limit 100, Used 100"
+    minute = "Rate limit reached on tokens per minute (TPM): Limit 8000, Used 7900"
+    assert "Today's free answers are used up" in limit_message(daily)
+    assert "Try again in a minute" in limit_message(minute)
 
 
 def test_a_stopped_run_continues_where_it_left_off(tmp_path):

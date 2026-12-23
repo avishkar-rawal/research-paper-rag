@@ -1,0 +1,32 @@
+{
+  "What does Ragas measure?": {
+    "passages": [
+      "ragas-p1-0",
+      "ragas-p1-3",
+      "ragas-p5-3",
+      "ragas-p5-2",
+      "ragas-p2-0"
+    ],
+    "answer": "Ragas evaluates Retrieval‑Augmented Generation systems along three dimensions: faithfulness (whether the answer is grounded in the retrieved context), answer relevance (whether the answer addresses the question), and context relevance (whether the retrieved passages are sufficiently focused). These metrics are computed automatically without requiring reference answers [1][3]"
+  },
+  "How does U-Net need so few images?": {
+    "passages": [
+      "unet-p8-0",
+      "unet-p6-0",
+      "unet-p1-0",
+      "unet-p7-1",
+      "unet-p1-1"
+    ],
+    "answer": "U‑Net can be trained from very few annotated images because it relies heavily on data augmentation, especially random elastic deformations that generate smooth, realistic variations of the training samples [2]. This augmentation, together with dropout layers in the contracting path, effectively enlarges the training set and makes the network robust to shifts, rotations, deformations and gray‑value changes [2]. The architecture’s symmetric contracting and expanding paths capture context while enabling precise localization, allowing the model to learn useful features from a small number of examples [3]. As a result, U‑Net achieves state‑of‑the‑art segmentation performance on biomedical images with only a handful of labeled samples [3]."
+  },
+  "Why isn't plain BERT used for search?": {
+    "passages": [
+      "sbert-p1-0",
+      "sbert-p1-2",
+      "rerank-p4-0",
+      "sbert-p1-1",
+      "sbert-p7-1"
+    ],
+    "answer": "Plain BERT is not used for search because it requires feeding both sentences into the network, which leads to an enormous computational cost—finding the most similar pair in a set of 10,000 sentences needs about 50 million inference runs, taking roughly 65 hours on a V100 GPU [1][2]. This makes semantic similarity search and clustering impractical, whereas SBERT can produce fixed‑size embeddings that can be compared efficiently with cosine similarity [1][4]."
+  }
+}

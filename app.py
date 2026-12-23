@@ -1,7 +1,9 @@
 """Ask the papers a question in the browser. Run with: uv run streamlit run app.py"""
 
 import html
+import json
 import re
+from pathlib import Path
 
 import numpy as np
 import plotly.graph_objects as go
@@ -37,17 +39,14 @@ with st.spinner("Getting ready..."):
     from groq import APIError, RateLimitError
     from sklearn.manifold import TSNE
 
-    from rag.answer import cited, refused, stream_answer
+    from rag.answer import cited, limit_message, refused, stream_answer
     from rag.load import DATA, PAPERS
     from rag.store import BEST, Store, embedder
 
 INK, PAPER = "#1D2F8F", "#FFFFFF"
 MARKER = {"RAG": "#FFE14D", "Computer vision": "#FF9CC8"}
-EXAMPLES = [
-    "What does Ragas measure?",
-    "How does U-Net need so few images?",
-    "Why isn't plain BERT used for search?",
-]
+# Saved answers, so the examples work even when Groq's free limit is used up
+EXAMPLES = json.loads(Path(__file__).with_name("examples.json").read_text(encoding="utf-8"))
 
 
 @st.cache_resource(show_spinner="Opening the papers. The first time takes a few minutes...")
@@ -189,16 +188,20 @@ with answer_side:
     key = (question, choice)
     answers = st.session_state.setdefault("answers", {})
     text = answers.get(key, "")
+    saved = EXAMPLES.get(question)
+    if saved and saved["passages"] == [c["id"] for c in top]:
+        text = saved["answer"]
     try:
         if not text:
             box.markdown('<div class="answer">Reading the passages...</div>', unsafe_allow_html=True)
-            for piece in stream_answer(question, top):
+            for piece in stream_answer(question, top, retries=0):
                 text += piece
                 show_answer(box, text, top)
             answers[key] = text
         show_answer(box, text, top)
-    except RateLimitError:
-        box.warning("Groq's free limit is used up for now. Wait a minute and ask again. The passages below still work.")
+    except RateLimitError as error:
+        text = ""
+        box.warning(limit_message(error))
     except (APIError, RuntimeError) as error:
         box.error(f"No answer from Groq. Check your connection and the key in .env. Details: {error}")
 

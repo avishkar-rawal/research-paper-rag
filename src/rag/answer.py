@@ -23,10 +23,10 @@ Passages:
 Question: {question}"""
 
 
-def client():
+def client(retries=5):
     if not os.getenv("GROQ_API_KEY"):
         raise RuntimeError("Add GROQ_API_KEY to the .env file first.")
-    return Groq(max_retries=5)  # waits and retries when we hit the per-minute limit
+    return Groq(max_retries=retries)  # each retry waits for the per-minute limit to pass
 
 
 def build_prompt(question, chunks):
@@ -36,9 +36,9 @@ def build_prompt(question, chunks):
     return PROMPT.format(not_found=NOT_FOUND, passages=passages, question=question)
 
 
-def stream_answer(question, chunks):
+def stream_answer(question, chunks, retries=5):
     """Yield the answer piece by piece as the model writes it."""
-    stream = client().chat.completions.create(
+    stream = client(retries).chat.completions.create(
         model=ANSWER_MODEL,
         messages=[{"role": "user", "content": build_prompt(question, chunks)}],
         temperature=0,
@@ -53,6 +53,14 @@ def stream_answer(question, chunks):
 
 def answer(question, chunks):
     return "".join(stream_answer(question, chunks)).strip()
+
+
+def limit_message(error):
+    """Groq says in the error whether the per-minute or the daily limit was reached."""
+    if "per day" in str(error).lower():
+        return ("Today's free answers are used up. You can still see the passages that match "
+                "your question, or try one of the examples.")
+    return "Too many questions at once. Try again in a minute."
 
 
 def cited(text):

@@ -82,6 +82,7 @@ uv run streamlit run app.py
 | `rag_walkthrough.ipynb` | The whole project from top to bottom. Start here |
 | `LEARN.md` | The ideas behind each step, in short |
 | `app.py` | The app |
+| `save_examples.py` | Saves the example answers, so they work without using Groq |
 | `src/rag/` | The code that both of them use |
 | `eval/` | The test questions and all results |
 | `tests/` | Small checks. Run them with `uv run pytest` |
