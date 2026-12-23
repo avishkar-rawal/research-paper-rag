@@ -12,19 +12,19 @@ import streamlit as st
 
 STYLE = """
 <style>
-@import url('https://fonts.googleapis.com/css2?family=Literata&display=swap');
 .block-container { max-width: 1180px; padding-top: 3.5rem; }
-h1 { font-weight: 800 !important; letter-spacing: -0.035em; font-size: clamp(2.4rem, 6vw, 4.2rem) !important; line-height: 1 !important; }
-h2 { font-weight: 700 !important; letter-spacing: -0.02em; font-size: 1.5rem !important; }
-mark { color: inherit; -webkit-box-decoration-break: clone; box-decoration-break: clone; padding: 0.05em 0.2em; border-radius: 0.2em 0.5em 0.3em 0.45em; }
-mark.rag { background: #FFE14D; }
-mark.vision { background: #FF9CC8; }
-.answer { background: #fff; padding: 1.6rem 1.8rem; font-size: 1.12rem; line-height: 1.7; box-shadow: 3px 4px 0 #1D2F8F; }
-.passage { font-family: Literata, Georgia, serif; line-height: 1.7; padding-bottom: 1rem; }
+h1 { color: #8C1D2F !important; font-weight: 700 !important; letter-spacing: -0.02em; font-size: clamp(2.4rem, 6vw, 4.2rem) !important; line-height: 1 !important; }
+h2 { font-weight: 600 !important; letter-spacing: -0.01em; font-size: 1.5rem !important; }
+mark { color: #222222; -webkit-box-decoration-break: clone; box-decoration-break: clone; padding: 0.05em 0.2em; border-radius: 0.2em 0.5em 0.3em 0.45em; }
+mark.rag { background: #F2C14E; }
+mark.vision { background: #8FB8E8; }
+.answer { background: #F6F6F7; border-left: 4px solid #8C1D2F; padding: 1.6rem 1.8rem; font-size: 1.12rem; line-height: 1.7; }
+.passage { line-height: 1.7; padding-bottom: 1rem; }
 [data-testid="stPopoverButton"] [data-testid="stIconMaterial"] { font-size: 1.5rem; }
 [data-testid="stPopoverButton"] div[aria-hidden="true"] { display: none; }
 [data-testid="stHorizontalBlock"]:has(> [data-testid="stElementContainer"] h2) { padding-top: 0.65rem; }
-[class*="st-key-map"] [data-testid="stPlotlyChart"] { border: 1.5px solid #9AA6D6; border-radius: 4px; overflow: hidden; }
+[class*="st-key-map"] [data-testid="stPlotlyChart"] { border: 1.5px solid #A3A3AD; border-radius: 4px; overflow: hidden; }
+[data-testid="stCaptionContainer"] { opacity: 0.8 !important; }
 [data-testid="stTextInput"] input { font-size: 1.15rem; padding: 0.8rem; }
 </style>
 """
@@ -48,8 +48,8 @@ with st.spinner("Getting ready..."):
     from rag.load import DATA, PAPERS
     from rag.store import BEST, Store, embedder
 
-INK, PAPER = "#1D2F8F", "#FFFFFF"
-MARKER = {"RAG": "#FFE14D", "Computer vision": "#FF9CC8"}
+INK, PAPER = "#222222", "#FFFFFF"
+MARKER = {"RAG": "#F2C14E", "Computer vision": "#8FB8E8"}
 # Saved answers, so the examples work even when Groq's free limit is used up
 EXAMPLES = json.loads(Path(__file__).with_name("examples.json").read_text(encoding="utf-8"))
 
@@ -106,7 +106,7 @@ def plain(fig, height):
     fig.update_layout(
         height=height, margin=dict(l=0, r=0, t=0, b=0), showlegend=False, dragmode=False,
         paper_bgcolor="rgba(0,0,0,0)", plot_bgcolor="rgba(0,0,0,0)",
-        font=dict(family="Schibsted Grotesk, sans-serif", color=INK, size=13),
+        font=dict(family="'Source Serif 4', Georgia, serif", color=INK, size=13),
         hoverlabel=dict(bgcolor=PAPER, font_color=INK),
     )
     fig.update_xaxes(visible=False)
@@ -137,7 +137,7 @@ def paper_map(store, top=None, close_up=False):
             text=[f"{c['title']}, page {c['page']}" for c in top], customdata=[c["id"] for c in top],
         )
         fig.add_scatter(x=[x], y=[y], mode="markers", hoverinfo="text", text=["Your question"],
-                        marker=dict(color=INK, size=20, symbol="star"))
+                        marker=dict(color="#8C1D2F", size=20, symbol="star"))
     fig.update_traces(unselected_marker_opacity=1, selector=dict(mode="markers"))  # don't fade the rest on a click
     plain(fig, 460)
     if close_up:
@@ -198,7 +198,7 @@ def title_with_info(show_title):
             st.markdown(
                 "**How 384 numbers become a flat map**\n\n"
                 "The app turns each passage into 384 numbers that describe its meaning. "
-                "Nobody can draw 384 directions, so a method called t-SNE gives each passage a spot on a flat page "
+                "Nobody can draw 384 directions, so a method called [t-SNE](https://lvdmaaten.github.io/tsne/) gives each passage a spot on a flat page "
                 "and keeps passages with similar meanings close together.\n\n"
                 "Dots that sit close together are usually about similar things. "
                 "The gaps between far-apart groups don't mean much, and neither does up, down, left or right.\n\n"

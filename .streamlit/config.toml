@@ -1,13 +1,13 @@
 [theme]
 base = "light"
-primaryColor = "#1D2F8F"
-backgroundColor = "#E3E9EF"
-secondaryBackgroundColor = "#FFFFFF"
-textColor = "#1D2F8F"
-borderColor = "#9AA6D6"
+primaryColor = "#8C1D2F"
+backgroundColor = "#FFFFFF"
+secondaryBackgroundColor = "#F6F6F7"
+textColor = "#222222"
+borderColor = "#CFCFD4"
 baseRadius = "small"
-font = "Schibsted Grotesk:https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;500;700;800&display=swap"
-headingFont = "Schibsted Grotesk:https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;500;700;800&display=swap"
+font = "'Source Serif 4':https://fonts.googleapis.com/css2?family=Source+Serif+4:wght@400;500;600;700&display=swap"
+headingFont = "'Source Serif 4':https://fonts.googleapis.com/css2?family=Source+Serif+4:wght@400;500;600;700&display=swap"
 
 [browser]
 gatherUsageStats = false
