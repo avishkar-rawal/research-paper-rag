@@ -100,7 +100,7 @@ uv run streamlit run app.py
 |---|---|
 | `rag_walkthrough.ipynb` | The whole project from top to bottom. Start here |
 | `LEARN.md` | The ideas behind each step, in short |
-| `app.py` | The app |
+| `app.py`, `views/` | The app and its two pages, for asking questions and for the test results |
 | `save_examples.py` | Saves the example answers, so they work without using Groq |
 | `src/rag/` | The code that both of them use |
 | `eval/` | The test questions and all results |
@@ -110,6 +110,7 @@ To repeat the tests:
 
 ```bash
 uv run python -m rag.evaluate search
+uv run python -m rag.evaluate log
 uv run python -m rag.evaluate final --batch 5
 uv run python -m rag.evaluate new --batch 5
 ```

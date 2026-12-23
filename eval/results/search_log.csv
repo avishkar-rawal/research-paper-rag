@@ -1,0 +1,63 @@
+setup,id,theme,found,reciprocal_rank,in_shortlist
+start,1,RAG,True,0.333,True
+start,2,RAG,False,0.0,True
+start,3,RAG,False,0.0,False
+start,4,RAG,True,0.25,True
+start,5,RAG,True,1.0,True
+start,6,RAG,True,1.0,True
+start,7,RAG,True,0.333,True
+start,8,RAG,False,0.0,False
+start,9,RAG,True,0.2,True
+start,10,RAG,True,0.2,True
+start,11,RAG,True,1.0,True
+start,12,RAG,False,0.0,True
+start,13,RAG,True,0.333,True
+start,14,RAG,False,0.0,True
+start,15,RAG,False,0.0,True
+start,16,RAG,True,1.0,True
+start,17,RAG,True,1.0,True
+start,18,Computer vision,True,1.0,True
+start,19,Computer vision,False,0.0,True
+start,20,Computer vision,True,0.333,True
+start,21,Computer vision,True,1.0,True
+start,22,Computer vision,False,0.0,True
+start,23,Computer vision,True,0.25,True
+start,24,Computer vision,True,1.0,True
+start,25,Computer vision,True,1.0,True
+final,1,RAG,True,1.0,True
+final,2,RAG,True,1.0,True
+final,3,RAG,False,0.0,True
+final,4,RAG,True,0.333,True
+final,5,RAG,True,0.5,True
+final,6,RAG,True,1.0,True
+final,7,RAG,True,0.333,True
+final,8,RAG,True,1.0,True
+final,9,RAG,True,0.333,True
+final,10,RAG,True,0.2,True
+final,11,RAG,True,0.333,True
+final,12,RAG,True,0.5,True
+final,13,RAG,True,0.5,True
+final,14,RAG,True,0.25,True
+final,15,RAG,True,1.0,True
+final,16,RAG,True,0.5,True
+final,17,RAG,True,1.0,True
+final,18,Computer vision,True,1.0,True
+final,19,Computer vision,True,1.0,True
+final,20,Computer vision,True,1.0,True
+final,21,Computer vision,True,1.0,True
+final,22,Computer vision,True,0.5,True
+final,23,Computer vision,True,1.0,True
+final,24,Computer vision,True,1.0,True
+final,25,Computer vision,True,1.0,True
+new,31,RAG,True,1.0,True
+new,32,RAG,True,1.0,True
+new,33,RAG,True,0.5,True
+new,34,RAG,False,0.0,False
+new,35,RAG,True,0.333,True
+new,36,RAG,False,0.0,True
+new,37,RAG,False,0.0,True
+new,38,RAG,True,0.5,True
+new,39,Computer vision,True,1.0,True
+new,40,Computer vision,True,1.0,True
+new,41,Computer vision,True,0.5,True
+new,42,Computer vision,True,1.0,True

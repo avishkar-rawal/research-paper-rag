@@ -4,6 +4,7 @@ Searching is tested on this computer, as often as we like.
 Answers use Groq's free limits, so they run a few questions at a time and save as they go:
 
     uv run python -m rag.evaluate search
+    uv run python -m rag.evaluate log
     uv run python -m rag.evaluate final --batch 5
     uv run python -m rag.evaluate new --batch 5
 """
@@ -124,6 +125,20 @@ def compare_search():
     return table
 
 
+def log_search():
+    """Save how each setup did on every single question, not just the totals."""
+    tables = []
+    for name, setup in SETUPS.items():
+        store = Store(setup["chunk_size"], setup["titles"])
+        questions = NEW_QUESTIONS if name == "new" else QUESTIONS
+        scores = score_search(store, setup["mode"], setup["rerank"], questions=questions)
+        scores.insert(0, "setup", name)
+        tables.append(scores)
+    table = pd.concat(tables).round(3)
+    table.to_csv(RESULTS / "search_log.csv", index=False)
+    return table
+
+
 # ---------- answers ----------
 
 def pending(questions, path):
@@ -189,14 +204,12 @@ def summarise(name):
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
-    parser.add_argument("setup", choices=["search", *SETUPS])
+    parser.add_argument("setup", choices=["search", "log", *SETUPS])
     parser.add_argument("--batch", type=int, default=5)
     args = parser.parse_args()
     if args.setup == "search":
         compare_search()
+    elif args.setup == "log":
+        log_search()
     else:
         run_answers(args.setup, args.batch)
-    if args.setup == "new":
-        store = Store(BEST["chunk_size"], BEST["titles"])
-        scores = score_search(store, BEST["mode"], BEST["rerank"], questions=NEW_QUESTIONS)
-        scores.round(3).to_csv(RESULTS / "new_search.csv", index=False)
