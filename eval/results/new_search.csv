@@ -1,0 +1,13 @@
+id,theme,found,reciprocal_rank,in_shortlist
+31,RAG,True,1.0,True
+32,RAG,True,1.0,True
+33,RAG,True,0.5,True
+34,RAG,False,0.0,False
+35,RAG,True,0.333,True
+36,RAG,False,0.0,True
+37,RAG,False,0.0,True
+38,RAG,True,0.5,True
+39,Computer vision,True,1.0,True
+40,Computer vision,True,1.0,True
+41,Computer vision,True,0.5,True
+42,Computer vision,True,1.0,True

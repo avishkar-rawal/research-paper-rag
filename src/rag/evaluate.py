@@ -5,6 +5,7 @@ Answers use Groq's free limits, so they run a few questions at a time and save a
 
     uv run python -m rag.evaluate search
     uv run python -m rag.evaluate final --batch 5
+    uv run python -m rag.evaluate new --batch 5
 """
 
 import argparse
@@ -20,6 +21,8 @@ from .load import ROOT
 from .store import BEST, Store
 
 QUESTIONS = json.loads((ROOT / "eval" / "questions.json").read_text(encoding="utf-8"))
+# Written after the setup was final and never used to choose anything, so they are the fairest test
+NEW_QUESTIONS = json.loads((ROOT / "eval" / "new_questions.json").read_text(encoding="utf-8"))
 RESULTS = ROOT / "eval" / "results"
 
 # Not the model that writes the answers, so it isn't marking its own homework
@@ -29,6 +32,7 @@ JUDGE_MODEL = "qwen/qwen3.8-27b"
 SETUPS = {
     "start": {"chunk_size": 1000, "titles": False, "mode": "meaning", "rerank": False},
     "final": BEST,
+    "new": BEST,  # the same setup, on the new questions
 }
 
 JUDGE_PROMPT = """You are checking an answer to a question about research papers.
@@ -66,9 +70,9 @@ def reciprocal_rank(flags):
     return next((1 / n for n, right in enumerate(flags, 1) if right), 0)
 
 
-def score_search(store, mode, rerank, k=5):
+def score_search(store, mode, rerank, k=5, questions=QUESTIONS):
     rows = []
-    for q in QUESTIONS:
+    for q in questions:
         if not q["answerable"]:
             continue
         top, shortlist = store.search(q["question"], mode, rerank, k)
@@ -147,8 +151,9 @@ def judge(q, text, chunks):
 def run_answers(name, batch=5):
     """Answer and judge the next few questions, saving each one straight away."""
     setup = SETUPS[name]
+    questions = NEW_QUESTIONS if name == "new" else QUESTIONS
     path = RESULTS / f"{name}.jsonl"
-    todo = pending(QUESTIONS, path)
+    todo = pending(questions, path)
     store = Store(setup["chunk_size"], setup["titles"])
 
     for q in todo[:batch]:
@@ -166,7 +171,7 @@ def run_answers(name, batch=5):
             file.write(json.dumps(row, ensure_ascii=False) + "\n")
         print(f"question {q['id']:>2} saved")
 
-    print(f"{name}: {len(QUESTIONS) - len(pending(QUESTIONS, path))} of {len(QUESTIONS)} done")
+    print(f"{name}: {len(questions) - len(pending(questions, path))} of {len(questions)} done")
 
 
 def summarise(name):
@@ -191,3 +196,7 @@ if __name__ == "__main__":
         compare_search()
     else:
         run_answers(args.setup, args.batch)
+    if args.setup == "new":
+        store = Store(BEST["chunk_size"], BEST["titles"])
+        scores = score_search(store, BEST["mode"], BEST["rerank"], questions=NEW_QUESTIONS)
+        scores.round(3).to_csv(RESULTS / "new_search.csv", index=False)

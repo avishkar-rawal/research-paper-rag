@@ -80,6 +80,12 @@ Fixing this moved the search scores from 13 → 21 to 17 → 24. The best setup 
 
 **Free limits.** Groq allows a set number of requests per minute and per day. Each result is saved as soon as it's ready, so a stopped run carries on from the next question.
 
+**A second test on new questions.** Choosing the setup and scoring it on the same questions is like reporting your score on a practice exam. So 15 new questions (12 with an answer) were written after the setup was final, and run once. Search found the right passage for 9 of 12, down from 24 of 25. This is called a *held-out* test set.
+
+All three misses began in the search. In one, the reranker itself moved the right passage from 3rd to 7th. The judge was also too kind to two answers, which only showed up by reading them.
+
+**"Why did your score drop?"** The first score was partly the setup fitting its own test questions, and 12 questions is few enough for luck to matter too. The second one is closer to what a new user would see.
+
 ## 8. What didn't work
 
 Some chunks say "our network" without naming the paper. Adding the paper's title to every chunk sounded sensible, but it found no more passages (20 of 25 either way) and placed the right ones lower (MRR fell from 0.57 to 0.51). One possible reason is that chunks from the same paper started to look more alike. We didn't test that.
@@ -89,11 +95,11 @@ Some chunks say "our network" without naming the paper. Adding the paper's title
 ## 9. What the numbers can't tell you
 
 - With 25 questions, one question is 4 percentage points. Small gaps could be luck.
-- The setup was chosen using the same questions it is scored on, so the final score is probably a little generous. A fairer test would use new questions.
+- The setup was chosen using the same questions it is scored on, so 24 of 25 is generous. The new questions gave 9 of 12, but with so few, one question is 8 percentage points.
 - A chunk only counts as right if it contains a set phrase. A useful chunk with different wording is marked wrong.
 - My test questions are quite specific. Vaguer ones do worse. "What do LLMs miss in long prompts?" finds the wrong paper, although the answer is there.
 
-**"What would you do next?"** Write a second, vaguer set of questions, and test the final setup on it once.
+**"What would you do next?"** Fix the search misses, for example by giving the model more than five passages, and then write another new set of questions. The 15 can't be a fair test of a change they inspired.
 
 ## Read next
 

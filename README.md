@@ -39,7 +39,26 @@ Then I tested the written answers on all 30 questions, including 5 that the pape
 
 A different model from the one writing the answers did the marking. I reviewed all 30 questions myself, after an AI agent had checked each one against the papers.
 
-**Keep in mind** that this is a small test. One question is 4 percentage points, and I chose the setup using the same questions, so the final score is probably a little generous.
+**Keep in mind** that this is a small test. One question is 4 percentage points, and I chose the setup using the same questions, so the final score is probably too generous. That's why I tested it again.
+
+### A second test, on new questions
+
+I froze the setup and then tested it once on 15 new questions that had played no part in building it.
+
+| | Questions used while building | New questions |
+|---|---|---|
+| Right passage in top 5 | 24 of 25 | **9 of 12** |
+| Correct answers | 24 of 25 | **9 of 12** |
+| Gave up when the answer was there | 1 of 25 | 1 of 12 |
+| Every claim backed by the passages | 24 of 24 | 10 of 11 |
+| Said it doesn't know when it should | 5 of 5 | 3 of 3 |
+
+The new score is lower, and I trust it more. All three misses began in the search. The right passage wasn't in the top 5, so the model gave up once and answered wrongly twice.
+
+- **Reranking can hurt.** For "How does Ragas work out the answer relevance score?", the right passage was 3rd before reranking and 7th after, just outside the five the model sees.
+- **The marking model was too kind.** It said 10 of 11 answers were fully backed. Reading them again found two it should have failed, so 8 of 11 is fairer. One used a result about maths questions to answer a question about answer order. The other compared two averages from different tables. The older 24 of 24 hasn't had this second reading.
+
+I haven't changed the setup since. If I had, these questions would no longer be a fair test.
 
 **A weakness I noticed while using it.** Wording matters. "Which part of a long prompt do language models tend to overlook?" gets the right answer, but the vaguer "What do LLMs miss in long prompts?" finds passages from the wrong paper.
 
@@ -92,8 +111,9 @@ To repeat the tests:
 ```bash
 uv run python -m rag.evaluate search
 uv run python -m rag.evaluate final --batch 5
+uv run python -m rag.evaluate new --batch 5
 ```
 
-The second one uses Groq's free limits, so it does a few questions at a time and carries on from where it stopped.
+The last two use Groq's free limits, so they do a few questions at a time and carry on from where they stopped.
 
 Built with sentence-transformers, Chroma, Groq and Streamlit.
