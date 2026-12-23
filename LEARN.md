@@ -1,0 +1,89 @@
+# How this project works, and why
+
+One short section per step. Each ends with a question an interviewer might ask, and a way to answer it.
+
+## 1. Why RAG at all
+
+A language model only knows what it saw in training. Ask it about your own documents and it may guess. RAG looks up the relevant text first and hands it to the model with the question, like an open-book exam.
+
+**Why not just paste all the papers in?** It costs more, it runs into free limits, and models tend to miss things in the middle of long prompts. That last point is the finding of *Lost in the Middle*, one of the papers in this project.
+
+## 2. Chunks
+
+We cut pages into pieces so that each one covers roughly one idea.
+
+- Too small, and a chunk loses the context that makes it useful.
+- Too big, and the useful sentence gets buried among others.
+
+We tried 500, 1,000 and 1,500 characters. The biggest did best here.
+
+Two catches are worth knowing. A bigger chunk holds more text, so it is more likely to contain the evidence by chance. And our embedding model reads only about the first 256 tokens (roughly 1,000 characters), so it never sees the end of a 1,500-character chunk. Word search and the reranker do see it.
+
+**"How did you pick the chunk size?"** By testing three sizes on the same questions and changing nothing else.
+
+## 3. Embeddings and cosine similarity
+
+An embedding is a list of numbers that stands for the meaning of a text. Ours has 384. Cosine similarity checks whether two lists point in the same direction, where 1 means the same direction and 0 means unrelated.
+
+**The bug in the first version.** The code worked out similarity as `1 - distance`, which is right for cosine distance. But Chroma uses squared L2 distance unless you tell it otherwise. The scores came out too low, and good chunks were thrown away. Asking for five results returned three. The fix is one setting, in `store.py`.
+
+**"Tell me about a bug you found."** This is a good one to use.
+
+## 4. Two ways to search, and merging them
+
+- **By meaning** finds text that says the same thing in other words.
+- **By words (BM25)** finds exact terms. Rare words count for more, so names like "WikiEval" stand out.
+
+Hybrid search uses both. Their scores can't be compared, so we merge by position instead. A chunk near the top of both lists wins. This is called reciprocal rank fusion.
+
+**"Why not just use embeddings?"** On our questions, plain word search beat them. Many of the questions name a paper or a method, which suits word search.
+
+## 5. Reranking
+
+Search compares embeddings that were made separately, so it is fast but rough. A reranker reads the question and one chunk *together* and scores the pair. That is more careful and much slower, so we only use it on the 20 chunks that search shortlisted.
+
+A reranker can't rescue a chunk that never made the shortlist. That is why the results table also has `found_in_shortlist`.
+
+**"What does reranking cost you?"** Time. Look at `seconds_per_question` in the results.
+
+## 6. Writing the answer
+
+The model gets five numbered passages and three rules. Use only these passages, cite them, and say so if the answer isn't there. The last rule matters because a confident wrong answer is worse than no answer.
+
+**"How do you reduce hallucination?"** Give it better passages, let it refuse, and then measure how often it still goes wrong.
+
+## 7. Testing
+
+**Search**, tested on 25 questions that have an answer:
+
+- *Found in top 5* counts how often the right passage was there at all.
+- *MRR* rewards being near the top. First place scores 1, second 1/2, third 1/3.
+
+**Answers**, tested on all 30 questions:
+
+- *Correct* means it agrees with the reference answer.
+- *Backed by the passages* means it didn't add things of its own.
+- *Refusals* are good for the 5 questions the papers can't answer, and bad for the other 25.
+
+A second model does the marking. A model can be generous to its own writing, so the writer and the judge are different models. The judge can still be wrong, so read a few of its decisions in `eval/results/`.
+
+**Free limits.** Groq allows a set number of requests per minute and per day. Each result is saved as soon as it's ready, so a stopped run carries on from the next question.
+
+## 8. What didn't work
+
+Some chunks say "our network" without naming the paper. Adding the paper's title to every chunk sounded sensible, but search by meaning got slightly worse (14 of 25, down from 16). One possible reason is that chunks from the same paper started to look more alike. We didn't test that.
+
+**"What did you try that failed?"** This one. It also shows why it's worth measuring ideas that sound obviously right.
+
+## 9. What the numbers can't tell you
+
+- With 25 questions, one question is 4 percentage points. Small gaps could be luck.
+- The setup was chosen using the same questions it is scored on, so the final score is probably a little generous. A fairer test would use new questions.
+- A chunk only counts as right if it contains a set phrase. A useful chunk with different wording is marked wrong.
+- My test questions are quite specific. Vaguer ones do worse. "What do LLMs miss in long prompts?" finds the wrong paper, although the answer is there.
+
+**"What would you do next?"** Write a second, vaguer set of questions, and test the final setup on it once.
+
+## Read next
+
+The papers behind each step are in `papers.json`. Start with *Sentence-BERT* for embeddings, *Passage Re-ranking with BERT* for reranking, and *Judging LLM-as-a-Judge* for testing.

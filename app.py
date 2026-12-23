@@ -6,20 +6,6 @@ import re
 import numpy as np
 import plotly.graph_objects as go
 import streamlit as st
-from groq import APIError, RateLimitError
-from sklearn.manifold import TSNE
-
-from rag.answer import cited, refused, stream_answer
-from rag.load import DATA, PAPERS
-from rag.store import BEST, Store, embedder
-
-INK, PAPER = "#1D2F8F", "#FFFFFF"
-MARKER = {"RAG": "#FFE14D", "Computer vision": "#FF9CC8"}
-EXAMPLES = [
-    "Which part of a long prompt do models overlook?",
-    "How does U-Net learn from so few images?",
-    "Why isn't plain BERT used for search?",
-]
 
 STYLE = """
 <style>
@@ -27,14 +13,41 @@ STYLE = """
 .block-container { max-width: 1180px; padding-top: 3.5rem; }
 h1 { font-weight: 800 !important; letter-spacing: -0.035em; font-size: clamp(2.4rem, 6vw, 4.2rem) !important; line-height: 1 !important; }
 h2 { font-weight: 700 !important; letter-spacing: -0.02em; font-size: 1.5rem !important; }
-mark { color: inherit; padding: 0.05em 0.2em; border-radius: 0.2em 0.5em 0.3em 0.45em; }
+mark { color: inherit; -webkit-box-decoration-break: clone; box-decoration-break: clone; padding: 0.05em 0.2em; border-radius: 0.2em 0.5em 0.3em 0.45em; }
 mark.rag { background: #FFE14D; }
 mark.vision { background: #FF9CC8; }
-.answer { background: #fff; padding: 1.6rem 1.8rem; font-size: 1.2rem; line-height: 1.65; box-shadow: 3px 4px 0 #1D2F8F; }
-.passage { font-family: Literata, Georgia, serif; line-height: 1.7; }
+.answer { background: #fff; padding: 1.6rem 1.8rem; font-size: 1.12rem; line-height: 1.7; box-shadow: 3px 4px 0 #1D2F8F; }
+.passage { font-family: Literata, Georgia, serif; line-height: 1.7; padding-bottom: 1rem; }
 [data-testid="stTextInput"] input { font-size: 1.15rem; padding: 0.8rem; }
 </style>
 """
+
+st.set_page_config(page_title="Ask twelve papers", page_icon="🖍️", layout="wide")
+st.markdown(STYLE, unsafe_allow_html=True)
+
+st.title("Ask twelve papers")
+st.markdown(
+    'Eight are about <mark class="rag">RAG</mark> and four about <mark class="vision">computer vision</mark>. '
+    "Each answer shows the page it came from.",
+    unsafe_allow_html=True,
+)
+
+# These are slow to load, so they come after the title is on the page
+with st.spinner("Getting ready..."):
+    from groq import APIError, RateLimitError
+    from sklearn.manifold import TSNE
+
+    from rag.answer import cited, refused, stream_answer
+    from rag.load import DATA, PAPERS
+    from rag.store import BEST, Store, embedder
+
+INK, PAPER = "#1D2F8F", "#FFFFFF"
+MARKER = {"RAG": "#FFE14D", "Computer vision": "#FF9CC8"}
+EXAMPLES = [
+    "What does Ragas measure?",
+    "How does U-Net need so few images?",
+    "Why isn't plain BERT used for search?",
+]
 
 
 @st.cache_resource(show_spinner="Opening the papers. The first time takes a few minutes...")
@@ -67,8 +80,11 @@ def show_answer(box, text, chunks):
         c = chunks[n - 1]
         return f'<mark class="{css_class(c)}">{html.escape(c["title"])}, p. {c["page"]}</mark>'
 
-    safe = html.escape(text).replace("$", "&#36;").replace("*", "")
+    safe = html.escape(text).replace("$", "&#36;")
+    safe = re.sub(r"\*|\\[()]", "", safe)  # drop bold and maths marks
     safe = re.sub(r"[\[【](\d+)[^\]】]*[\]】]", source, safe)
+    safe = safe.replace("</mark><mark", "</mark> <mark")
+    safe = re.sub(r"(<mark[^>]*>[^<]*</mark>)(\s*\1)+", r"\1", safe)  # same page cited twice in a row
     box.markdown(f'<div class="answer">{safe}</div>', unsafe_allow_html=True)
 
 
@@ -137,16 +153,6 @@ def order_chart(before, top):
     fig.update_yaxes(range=[len(before) + 0.7, 0.3])
     return fig
 
-
-st.set_page_config(page_title="Ask twelve papers", page_icon="🖍️", layout="wide")
-st.markdown(STYLE, unsafe_allow_html=True)
-
-st.title("Ask twelve papers")
-st.markdown(
-    'Eight are about <mark class="rag">RAG</mark> and four about <mark class="vision">computer vision</mark>. '
-    "Each answer shows the page it came from.",
-    unsafe_allow_html=True,
-)
 
 store = load_store()
 

@@ -1,4 +1,97 @@
- # RAG Project
+# Ask twelve papers
 
-This project explores Retrieval-Augmented Generation (RAG), combining document retrieval with language models to generate informed responses.
+Ask a question and get an answer from 12 research papers, with the page it came from. Eight papers are about RAG (retrieval-augmented generation) and four are about computer vision.
 
+The main goal was to find out what actually makes the answers better, by changing one thing at a time and measuring it.
+
+![The app answering a question](docs/app.jpg)
+
+## What I found
+
+The first setup found the right passage for 13 of 25 questions. The final one finds 21.
+
+| Chunk size | Search | Right passage in top 5 | MRR | Seconds per question |
+|---|---|---|---|---|
+| 500 | By meaning | 10 of 25 | 0.27 | 0.02 |
+| 1,000 | By meaning (first setup) | 13 of 25 | 0.32 | 0.02 |
+| 1,500 | By meaning | 16 of 25 | 0.42 | 0.02 |
+| 1,500 | By meaning, with titles | 14 of 25 | 0.37 | 0.03 |
+| 1,500 | By words | 21 of 25 | 0.54 | under 0.01 |
+| 1,500 | Hybrid | 20 of 25 | 0.50 | 0.04 |
+| 1,500 | By meaning, then rerank | 20 of 25 | 0.55 | 2.21 |
+| 1,500 | **Hybrid, then rerank (final)** | 21 of 25 | 0.57 | 2.48 |
+
+- **Bigger chunks helped.**
+- **Adding each paper's title to its chunks didn't.** It sounded sensible, but search by meaning got slightly worse.
+- **Plain word search did very well.** It found as many as the final setup. The final setup places the right passage a little higher, and takes much longer per question.
+
+*MRR* is 1 when the right passage always comes first, and lower the further down it is.
+
+Then I tested the written answers on all 30 questions, including 5 that the papers can't answer.
+
+| | First setup | Final |
+|---|---|---|
+| Correct answers | 19 of 25 | **23 of 25** |
+| Gave up when the answer was there | 3 of 25 | 1 of 25 |
+| Every claim backed by the passages | 21 of 22 | 24 of 24 |
+| Said it doesn't know when it should | 5 of 5 | 5 of 5 |
+
+A different model from the one writing the answers did the marking.
+
+**Keep in mind** that this is a small test. One question is 4 percentage points, and I chose the setup using the same questions, so the final score is probably a little generous.
+
+**A weakness I noticed while using it.** Wording matters. "Which part of a long prompt do language models tend to overlook?" gets the right answer, but the vaguer "What do LLMs miss in long prompts?" finds passages from the wrong paper.
+
+## How it works
+
+1. **Load and split.** Read the PDFs and cut each page into chunks.
+2. **Search.** Look for chunks by meaning (embeddings) and by exact words (BM25), then merge the two lists.
+3. **Rerank.** A second model reads the best 20 chunks alongside the question and keeps 5.
+4. **Answer.** A language model answers from those 5 chunks, cites them, and says so when the answer isn't there.
+
+Everything except writing and marking the answers runs on an ordinary laptop with no graphics card.
+
+## Run it
+
+You need [uv](https://docs.astral.sh/uv/) and a free [Groq](https://console.groq.com) key.
+
+```bash
+git clone https://github.com/avishkar-rawal/RAG.git
+cd RAG
+uv sync
+uv run python download_papers.py
+```
+
+Create a file called `.env` with your key:
+
+```
+GROQ_API_KEY=your-key
+```
+
+Then start the app. The first start takes a few minutes, because it reads all the papers.
+
+```bash
+uv run streamlit run app.py
+```
+
+## What's in here
+
+| | |
+|---|---|
+| `rag_walkthrough.ipynb` | The whole project from top to bottom. Start here |
+| `LEARN.md` | The ideas behind each step, in short |
+| `app.py` | The app |
+| `src/rag/` | The code that both of them use |
+| `eval/` | The test questions and all results |
+| `tests/` | Small checks. Run them with `uv run pytest` |
+
+To repeat the tests:
+
+```bash
+uv run python -m rag.evaluate search
+uv run python -m rag.evaluate final --batch 5
+```
+
+The second one uses Groq's free limits, so it does a few questions at a time and carries on from where it stopped.
+
+Built with sentence-transformers, Chroma, Groq and Streamlit.
