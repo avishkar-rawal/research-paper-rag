@@ -24,7 +24,7 @@ The first setup found the right chunk for 17 of 25 questions. The final one find
 - **Bigger chunks helped.**
 - **Adding each paper's title to its chunks didn't.** It sounded sensible, but it found no more chunks and placed the right ones lower.
 - **Combining the two kinds of search helped.** Hybrid search found more than semantic or keyword search alone.
-- **Reranking added a little more**, at the cost of about a second per question.
+- **Reranking added one more question**, at the cost of about a second each time. It didn't help on the new questions below.
 
 *MRR* is 1 when the right chunk always comes first, and lower the further down it is.
 
@@ -59,7 +59,7 @@ I froze the setup and then tested it once on 15 new questions that had played no
 
 The new score is lower, and I trust it more. All three misses began in the search. The right chunk wasn't in the top 5, so the model gave up once and answered wrongly twice.
 
-- **Reranking can hurt.** For "How does Ragas work out the answer relevance score?", the right chunk was 3rd before reranking and 7th after, just outside the five the model sees.
+- **Reranking didn't help here.** Without it, the search finds the right chunk for 10 of the 12 new questions, and with it 9. It gained one question on the first set and lost one on this set, so I'd need a bigger test to know if it's worth the extra second. For "How does Ragas work out the answer relevance score?", the right chunk was 3rd before reranking and 7th after, just outside the five the model sees.
 - **Even correct answers can add things.** About a quarter of the new answers included a claim the chunks don't back up. One reached the right conclusion, but compared an average over seven tests with a score from just one.
 
 I haven't changed the setup since. If I had, these questions would no longer be a fair test.

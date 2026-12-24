@@ -31,12 +31,12 @@ An embedding is a list of numbers that stands for the meaning of a text. Ours ha
 
 ## 4. Two ways to search, and merging them
 
-- **By meaning** finds text that says the same thing in other words.
-- **By words (BM25)** finds exact terms. Rare words count for more, so names like "WikiEval" stand out.
+- **Semantic search** (by meaning) finds text that says the same thing in other words.
+- **Keyword search** (by words, using BM25) finds exact terms. Rare words count for more, so names like "WikiEval" stand out.
 
 Hybrid search uses both. Their scores can't be compared, so we merge by position instead. A chunk near the top of both lists wins. This is called reciprocal rank fusion.
 
-**"Why not just use embeddings?"** They miss things. On our questions, word search found the right passage 21 times out of 25, search by meaning 20 times, and both together 23. Many of the questions name a paper or a method, which suits word search.
+**"Why not just use embeddings?"** They miss things. On our questions, word search found the right chunk 21 times out of 25, search by meaning 20 times, and both together 23. Many of the questions name a paper or a method, which suits word search.
 
 ## 5. Reranking
 
@@ -48,31 +48,31 @@ A reranker can't rescue a chunk that never made the shortlist. That is why the r
 
 ## 6. Writing the answer
 
-The model gets five numbered passages and three rules. Use only these passages, cite them, and say so if the answer isn't there. The last rule matters because a confident wrong answer is worse than no answer.
+The model gets five numbered chunks and three rules. Use only these chunks, cite them, and say so if the answer isn't there. The last rule matters because a confident wrong answer is worse than no answer.
 
-**"How do you reduce hallucination?"** Give it better passages, let it refuse, and then measure how often it still goes wrong.
+**"How do you reduce hallucination?"** Give it better chunks, let it refuse, and then measure how often it still goes wrong.
 
 ## 7. Testing
 
 **Search**, tested on 25 questions that have an answer:
 
-- *Found in top 5* counts how often the right passage was there at all.
+- *Found in top 5* counts how often the right chunk was there at all.
 - *MRR* rewards being near the top. First place scores 1, second 1/2, third 1/3.
 
 **Answers**, tested on all 30 questions:
 
 - *Correct* means it agrees with the reference answer.
-- *Backed by the passages* means it didn't add things of its own.
+- *Backed by the chunks*, also called faithfulness, means it didn't add things of its own.
 - *Refusals* are good for the 5 questions the papers can't answer, and bad for the other 25.
 
-A second model does the marking. A model can be generous to its own writing, so the writer and the judge are different models. The judge can still be wrong, so every answer was read a second time next to its passages. That changed 10 marks out of 57 answers, nearly all because the judge had missed a claim the passages don't back up. The final counts are 17 of 22 for the first setup, 21 of 24 for the final one and 8 of 11 for the new questions. The reasons are in `eval/second_check.json`.
+A second model does the marking. A model can be generous to its own writing, so the writer and the judge are different models. The judge can still be wrong, so every answer was read a second time next to its chunks. That changed 10 marks out of 57 answers, nearly all because the judge had missed a claim the chunks don't back up. The final counts are 17 of 22 for the first setup, 21 of 24 for the final one and 8 of 11 for the new questions. The reasons are in `eval/second_check.json`.
 
-**"Can you trust an LLM as a judge?"** For whether an answer is correct, mostly. It was much weaker at spotting small claims the passages don't support, so check those yourself.
+**"Can you trust an LLM as a judge?"** For whether an answer is correct, mostly. It was much weaker at spotting small claims the chunks don't support, so check those yourself.
 
 **Check the test itself.** All 30 questions were checked against the papers, first by an AI agent and then by hand. No answer was wrong, but the check found two other problems:
 
 - *Unclear questions.* One asked "by how much", which had more than one right answer.
-- *Unfair marking.* Good passages were marked wrong because they used different words, and a few were marked right for only mentioning the topic.
+- *Unfair marking.* Good chunks were marked wrong because they used different words, and a few were marked right for only mentioning the topic.
 
 Fixing this moved the search scores from 13 → 21 to 17 → 24. The best setup stayed the same, but one conclusion didn't. Before the fixes, plain word search seemed as good as the final setup. Afterwards it was three questions behind.
 
@@ -82,15 +82,17 @@ Fixing this moved the search scores from 13 → 21 to 17 → 24. The best setup 
 
 **Free limits.** Groq allows a set number of requests per minute and per day. Each result is saved as soon as it's ready, so a stopped run carries on from the next question.
 
-**A second test on new questions.** Choosing the setup and scoring it on the same questions is like reporting your score on a practice exam. So 15 new questions (12 with an answer) were written after the setup was final, and run once. Search found the right passage for 9 of 12, down from 24 of 25. This is called a *held-out* test set.
+**A second test on new questions.** Choosing the setup and scoring it on the same questions is like reporting your score on a practice exam. So 15 new questions (12 with an answer) were written after the setup was final, and run once. Search found the right chunk for 9 of 12, down from 24 of 25. This is called a *held-out* test set.
 
-All three misses began in the search. In one, the reranker itself moved the right passage from 3rd to 7th.
+All three misses began in the search. In one, the reranker itself moved the right chunk from 3rd to 7th.
+
+**"Is reranking worth it?"** We can't say yet. It gained one question on the first set (23 to 24 of 25) and lost one on the new set (10 to 9 of 12). A difference of one question could be luck, so it needs a bigger test.
 
 **"Why did your score drop?"** The first score was partly the setup fitting its own test questions, and 12 questions is few enough for luck to matter too. The second one is closer to what a new user would see.
 
 ## 8. What didn't work
 
-Some chunks say "our network" without naming the paper. Adding the paper's title to every chunk sounded sensible, but it found no more passages (20 of 25 either way) and placed the right ones lower (MRR fell from 0.57 to 0.51). One possible reason is that chunks from the same paper started to look more alike. We didn't test that.
+Some chunks say "our network" without naming the paper. Adding the paper's title to every chunk sounded sensible, but it found no more chunks (20 of 25 either way) and placed the right ones lower (MRR fell from 0.57 to 0.51). One possible reason is that chunks from the same paper started to look more alike. We didn't test that.
 
 **"What did you try that failed?"** This one. It also shows why it's worth measuring ideas that sound obviously right.
 
@@ -101,7 +103,7 @@ Some chunks say "our network" without naming the paper. Adding the paper's title
 - A chunk only counts as right if it contains a set phrase. A useful chunk with different wording is marked wrong.
 - My test questions are quite specific. Vaguer ones do worse. "What do LLMs miss in long prompts?" finds the wrong paper, although the answer is there.
 
-**"What would you do next?"** Fix the search misses, for example by giving the model more than five passages, and then write another new set of questions. The 15 can't be a fair test of a change they inspired.
+**"What would you do next?"** Fix the search misses, for example by giving the model more than five chunks, and then write another new set of questions. The 15 can't be a fair test of a change they inspired.
 
 ## Read next
 
