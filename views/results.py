@@ -2,7 +2,6 @@
 
 import html
 import json
-import re
 from pathlib import Path
 
 import pandas as pd
@@ -10,6 +9,8 @@ import streamlit as st
 
 EVAL = Path(__file__).parents[1] / "eval"
 RESULTS = EVAL / "results"
+REPO = "https://github.com/avishkar-rawal/research-paper-rag/blob/main"
+
 
 def load_questions(name):
     return json.loads((EVAL / name).read_text(encoding="utf-8"))
@@ -48,30 +49,21 @@ def verdict(row):
     return "Correct" if row.correct else "Wrong"
 
 
-def change(fix):
-    """Say what the second check decided."""
-    (column, value), = fix["change"].items()
-    return f"now marked {'' if value else 'not '}{'correct' if column == 'correct' else 'faithful'}"
-
-
 log = pd.read_csv(RESULTS / "search_log.csv").set_index("id")
 start, final, new = (log[log["setup"] == name] for name in ("start", "final", "new"))
-old_questions, new_questions = load_questions("questions.json"), load_questions("new_questions.json")
+new_questions = load_questions("new_questions.json")
 second_check = load_questions("second_check.json")
 answers = {name: load_answers(name) for name in ("start", "final", "new")}
 
 st.title("How well does it work?")
-st.write("I tested the app on questions with known answers and checked how often it got them right. "
-         "The first set helped me choose the best setup. The second set was written after the setup was finished, "
-         "so it's the fairer test.")
+st.write("I chose the setup using a first set of questions, then tested it once on new ones. The new questions are the fairer test.")
 
 st.header("Did the search find the right chunk?")
-st.write("The search gives the LLM five chunks, which are short pieces of the papers. If the right one isn't among them, the answer will probably be wrong.")
+st.write("The LLM reads the five chunks (short pieces of the papers) that the search ranks highest.")
 bar("First setup, first set of questions", int(start["found"].sum()), len(start))
 bar("Final setup, same questions", int(final["found"].sum()), len(final))
 bar("Final setup, new questions", int(new["found"].sum()), len(new), key=True)
-st.caption("The first two bars use the same 25 questions, so the only difference between them is the setup. "
-           "There are only 12 new questions, so each one is worth 8 percentage points.")
+st.caption("There are only 12 new questions, so each one is worth 8 percentage points.")
 
 st.header("Were the written answers right?")
 
@@ -94,58 +86,30 @@ st.table(pd.DataFrame(
     index=["Correct answers", "Gave up when the answer was there", "Every claim backed by the chunks (faithfulness)",
            "Said it doesn't know when it should"],
 ))
-st.caption("An answer can be correct and still include a detail that the chunks don't back up.")
-with st.expander("How the answers were marked"):
-    written = sum(int((rows["answerable"] & ~rows["refused"]).sum()) for rows in answers.values())
-    st.write(f"I used **LLM-as-a-judge**. A different LLM checked each of the {written} answers for two things.")
-    st.markdown("- **Correctness** Does it match the reference answer?\n"
-                "- **Faithfulness** Is every claim backed by the retrieved chunks?")
-    st.write(f"That makes {written * 2} checks. An AI assistant then went through them again and found that the judge "
-             f"got {len(second_check)} wrong. These are the {len(second_check)} I corrected, and the table already includes them.")
-    names = {"start": "first setup", "final": "final setup", "new": "final setup, new questions"}
-    asked = {q["id"]: q["question"] for q in old_questions + new_questions}
-    for fix in second_check:
-        st.markdown(f"- **{asked[fix['id']]}** ({names[fix['setup']]}, {change(fix)}) {fix['reason']}")
+st.caption(f"Marked with LLM-as-a-judge, then checked again. [The {len(second_check)} corrections are on GitHub]({REPO}/eval/second_check.json).")
 
 st.header("Every new question")
-st.write("Twelve of these have an answer in the papers, and the app got nine right. All three misses began in the search. The right chunk wasn't in the five that the LLM reads, "
-         "so it gave up once and answered wrongly twice. In one case the right chunk was third until the reranker "
-         "moved it down to seventh. I haven't changed the setup since, because these questions would no longer be a fair test.")
 
-for q in new_questions:
+
+def result(q):
     row = answers["new"].loc[q["id"]]
     if q["answerable"]:
-        result = verdict(row)
-    else:
-        result = "Rightly refused" if row.refused else "Should have refused"
-    icon = ":material/check:" if result in ("Correct", "Rightly refused") else ":material/close:"
-    with st.expander(f"{q['question']} **{result}**", icon=icon):
-        said = re.sub(r"\s*[\[【]\d+[\]】]", "", row.answer)  # the chunks aren't listed here, so drop [1]
-        st.markdown(f"**The app's answer**\n\n{html.escape(said).replace('$', '&#36;')}")
-        if q["answerable"]:
-            st.markdown(f"**The reference answer**\n\n{q['reference']}")
-            st.markdown(f"**Where the right chunk came**\n\n{place(new.loc[q['id']])}")
-        else:
-            st.markdown("The papers don't answer this, so refusing is right.")
-        for fix in second_check:
-            if (fix["setup"], fix["id"]) == ("new", q["id"]):
-                st.markdown(f"**Why it isn't faithful to the chunks**\n\n{fix['reason']}")
+        return verdict(row)
+    return "Rightly refused" if row.refused else "Should have refused"
+
+
+st.table(pd.DataFrame({
+    "Answer": [result(q) for q in new_questions],
+    "Right chunk": [place(new.loc[q["id"]]) if q["answerable"] else "Not in the papers" for q in new_questions],
+}, index=[q["question"] for q in new_questions]))
+st.caption("Ranked #1 is the best. Not found means the right chunk wasn't in the five that the LLM reads. "
+           f"[The full answers are on GitHub]({REPO}/eval/results/new.jsonl).")
 
 st.header("The setups I compared")
-st.write("Each setup was tested on the same 25 questions. I changed the chunk size first, then added paper titles, "
-         "then tried different ways of searching.")
+st.write("How often each one found the right chunk, on the same 25 questions.")
 setups = pd.read_csv(RESULTS / "search.csv")
 ways = {"meaning": "By meaning", "words": "By words", "hybrid": "Both",
         "meaning + rerank": "By meaning, then reranked", "hybrid + rerank": "Both, then reranked"}
 for s in setups.itertuples():
     label = f"{ways[s.search]}, {s.chunk_size:,} characters" + (", with titles" if s.titles else "")
     bar(label, s.found_in_top_5, s.questions, key=s.search == "hybrid + rerank")
-
-st.header("Where the right chunk came, for the first set")
-st.write("These are the questions I used to choose the setup, so this compares the first setup with the final one. "
-         "It shows where the right chunk came among the five that the LLM reads. Ranked #1 is the best. "
-         "Not found means it wasn't in the five, so the LLM never saw it.")
-st.table(pd.DataFrame({
-    "First setup": [place(r) for r in start.itertuples()],
-    "Final setup": [place(r) for r in final.itertuples()],
-}, index=[q["question"] for q in old_questions if q["answerable"]]))
