@@ -80,8 +80,8 @@ Everything except writing and marking the answers runs on an ordinary laptop wit
 You need [uv](https://docs.astral.sh/uv/) and a free [Groq](https://console.groq.com) key.
 
 ```bash
-git clone https://github.com/avishkar-rawal/RAG.git
-cd RAG
+git clone https://github.com/avishkar-rawal/research-paper-rag.git
+cd research-paper-rag
 uv sync
 uv run python download_papers.py
 ```
