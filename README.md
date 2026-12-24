@@ -4,7 +4,9 @@ Ask a question and get an answer from 12 research papers, with the page it came 
 
 The main goal was to find out what actually makes the answers better, by changing one thing at a time and measuring it.
 
-![The app answering a question](docs/app.jpg)
+**[Try it live](https://ask-research-papers.streamlit.app/)** If the app is asleep, wake it with the button and give it a few minutes.
+
+[![The app answering a question](docs/app.jpg)](https://ask-research-papers.streamlit.app/)
 
 ## What I found
 
