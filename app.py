@@ -46,6 +46,17 @@ mark.vision { background: #8FB8E8; }
 [data-testid="stPopoverButton"] div[aria-hidden="true"] { display: none; }
 [data-testid="stHorizontalBlock"]:has(> [data-testid="stElementContainer"] h2) { padding-top: 0.65rem; }
 
+/* tabs that look like buttons, one for each question in a message */
+[role="tablist"] { flex-wrap: wrap; gap: 0.6rem !important; padding-bottom: 0.6rem; overflow: visible !important; }
+[data-testid="stTabs"] :is([role="tablist"], :has(> [role="tablist"])) { border: 0 !important; box-shadow: none !important; }
+[data-testid="stTabs"] :is([role="tablist"], :has(> [role="tablist"]))::after, .react-aria-SelectionIndicator { display: none !important; }
+[data-testid="stTab"] { height: auto !important; padding: 0.5rem 0.9rem !important; background: var(--panel); border: 2px solid var(--ink) !important; cursor: pointer; }
+[data-testid="stTab"] p { font-family: var(--mono); font-size: 0.85rem !important; color: var(--ink); white-space: normal; }
+[data-testid="stTab"]:hover { background: #C9D2F6; }
+[data-testid="stTab"][aria-selected="true"] { background: var(--ink); }
+[data-testid="stTab"][aria-selected="true"] p { color: var(--panel); }
+[data-testid="stTab"]:focus-visible { outline: 3px solid var(--blue) !important; outline-offset: 2px; }
+
 /* bars on the results page */
 .bar { margin: 0 0 1.1rem; max-width: 760px; }
 .bar p { display: flex; justify-content: space-between; gap: 1rem; margin: 0 0 0.3rem; font-size: 0.9rem; }

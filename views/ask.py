@@ -444,9 +444,12 @@ st.write("Semantic search ranks chunks by meaning, using the cosine similarity b
          "Keyword search ranks them by shared words, using BM25. Reciprocal rank fusion then combines the two lists "
          f"into one list of {len(found[0][2])}. Finally, a cross-encoder (ms-marco-MiniLM-L-6-v2) reads each of those "
          f"together with your question and keeps the best {kept}{' for each question' if len(parts) > 1 else ''}.")
-# One chart per question, in tabs if there are several
-for place, (part, part_top, before) in zip(st.tabs(parts) if len(parts) > 1 else [st.container()], found):
-    place.plotly_chart(choice_chart(store, part, before, part_top, theme), config={"displayModeBar": False}, key=f"choice {part}")
+places = [st.container()]
+if len(parts) > 1:  # one chart per question, in tabs
+    st.markdown("**Click a question to see its chunks.**")
+    places = st.tabs([f"{part[0].upper()}{part[1:]}?" for part in parts])
+for n, (place, (part, part_top, before)) in enumerate(zip(places, found)):
+    place.plotly_chart(choice_chart(store, part, before, part_top, theme), config={"displayModeBar": False}, key=f"choice {n}")
 st.markdown('Each line is a chunk. The colour shows its topic, <mark class="rag">RAG</mark> or '
             '<mark class="vision">computer vision</mark>.', unsafe_allow_html=True)
 st.caption("The numbers are positions in each list. If a chunk has no line from one of the searches, "
