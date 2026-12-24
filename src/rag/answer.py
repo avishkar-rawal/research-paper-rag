@@ -12,6 +12,8 @@ load_dotenv(ROOT / ".env")
 
 ANSWER_MODEL = os.getenv("GROQ_MODEL") or "openai/gpt-oss-20b"
 NOT_FOUND = "I couldn't find this in the papers."
+DAY_USED_UP = ("Today's free answers are used up. You can still see the passages that match "
+               "your question, or try one of the examples.")
 
 PROMPT = """Answer the question using only the numbered passages from research papers below.
 Keep it to 2 to 4 plain sentences. After each fact, cite its passage like [1] or [2][3].
@@ -58,8 +60,7 @@ def answer(question, chunks):
 def limit_message(error):
     """Groq says in the error whether the per-minute or the daily limit was reached."""
     if "per day" in str(error).lower():
-        return ("Today's free answers are used up. You can still see the passages that match "
-                "your question, or try one of the examples.")
+        return DAY_USED_UP
     return "Too many questions at once. Try again in a minute."
 
 

@@ -4,6 +4,7 @@ import json
 
 from rag.answer import cited, limit_message, refused
 from rag.evaluate import pending, reciprocal_rank
+from rag.limits import DailyLimit
 from rag.load import clean, split_pages
 from rag.store import merge_rankings
 
@@ -40,6 +41,12 @@ def test_daily_and_minute_limits_get_different_messages():
     minute = "Rate limit reached on tokens per minute (TPM): Limit 8000, Used 7900"
     assert "Today's free answers are used up" in limit_message(daily)
     assert "Try again in a minute" in limit_message(minute)
+
+
+def test_the_daily_limit_stops_and_starts_again_the_next_day():
+    daily = DailyLimit(limit=2)
+    assert [daily.take("Monday") for _ in range(3)] == [True, True, False]
+    assert daily.take("Tuesday")
 
 
 def test_a_stopped_run_continues_where_it_left_off(tmp_path):

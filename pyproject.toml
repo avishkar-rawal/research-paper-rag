@@ -17,10 +17,20 @@ dependencies = [
     "scikit-learn>=1.9.0",
     "sentence-transformers>=6.1.0",
     "streamlit>=1.50.0",
+    "torch>=2.14.0",
 ]
 
 [dependency-groups]
 dev = ["ipykernel>=7.4.0", "nbconvert>=7.16.0", "pytest>=8.4.0"]
+
+# On Linux, torch normally brings several GB of graphics card files. This picks the version without them
+[tool.uv.sources]
+torch = [{ index = "pytorch-cpu", marker = "sys_platform == 'linux'" }]
+
+[[tool.uv.index]]
+name = "pytorch-cpu"
+url = "https://download.pytorch.org/whl/cpu"
+explicit = true
 
 [build-system]
 requires = ["uv_build>=0.12.22,<0.13.0"]

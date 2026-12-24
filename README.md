@@ -95,7 +95,7 @@ GROQ_API_KEY=your-key
 Then start the app. The first start takes a few minutes, because it reads all the papers.
 
 ```bash
-uv run streamlit run app.py
+uv run streamlit run app.py --server.address localhost
 ```
 
 ## What's in here

@@ -1,6 +1,12 @@
 """The app. Run with: uv run streamlit run app.py"""
 
+import sys
+from pathlib import Path
+
 import streamlit as st
+
+# So "import rag" also works on a server that only installs the dependencies
+sys.path.insert(0, str(Path(__file__).parent / "src"))
 
 STYLE = """
 <style>

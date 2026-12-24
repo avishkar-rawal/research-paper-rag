@@ -22,7 +22,9 @@ with st.spinner("Getting ready..."):
     from groq import APIError, RateLimitError
     from sklearn.manifold import TSNE
 
-    from rag.answer import cited, limit_message, refused, stream_answer
+    from download_papers import main as download_papers
+    from rag.answer import DAY_USED_UP, cited, limit_message, refused, stream_answer
+    from rag.limits import PER_VISITOR, DailyLimit
     from rag.load import DATA, PAPERS, ROOT
     from rag.store import BEST, Store, embedder
 
@@ -34,9 +36,16 @@ EXAMPLES = json.loads((ROOT / "examples.json").read_text(encoding="utf-8"))
 
 @st.cache_resource(show_spinner="Opening the papers. The first time takes a few minutes...")
 def load_store():
+    download_papers()  # skips the ones it already has
     store = Store(BEST["chunk_size"], BEST["titles"])
     store.search("warm up", BEST["mode"], BEST["rerank"])  # so loading the models isn't timed
     return store
+
+
+@st.cache_resource
+def daily_limit():
+    """One counter shared by every visitor."""
+    return DailyLimit()
 
 
 @st.cache_data(show_spinner="Drawing the map...")
@@ -84,14 +93,25 @@ def time_line(times, writing=None):
     return f"It took {', '.join(steps[:-1])} and {steps[-1]}."
 
 
+def page_link(chunk):
+    arxiv = next(p["arxiv"] for p in PAPERS if p["id"] == chunk["paper"])
+    return f"https://arxiv.org/pdf/{arxiv}#page={chunk['page']}"
+
+
 def show_passage(chunk, answer_text):
-    """Show the passage with the sentence closest to the answer highlighted."""
-    sentences = re.split(r"(?<=[.!?])\s+", chunk["text"])
+    """Highlight the sentence closest to the answer, and show it with the sentences on either side.
+
+    Most of the papers don't allow copying them in full, so the rest is a link away.
+    """
+    sentences = re.split(r"(?<=[.!?])\s+(?=[A-Z])", chunk["text"])
     vectors = embedder().encode(sentences + [answer_text], normalize_embeddings=True)
     best = int(np.argmax(vectors[:-1] @ vectors[-1]))
-    parts = [html.escape(s).replace("$", "&#36;") for s in sentences]
-    parts[best] = f'<mark class="{css_class(chunk)}">{parts[best]}</mark>'
+    parts = []
+    for n in range(max(best - 1, 0), min(best + 2, len(sentences))):
+        part = html.escape(textwrap.shorten(sentences[n], 300, placeholder="...")).replace("$", "&#36;")
+        parts.append(f'<mark class="{css_class(chunk)}">{part}</mark>' if n == best else part)
     st.markdown(f'<div class="passage">{" ".join(parts)}</div>', unsafe_allow_html=True)
+    st.markdown(f"[Read page {chunk['page']} on arXiv]({page_link(chunk)})")
 
 
 def plain(fig, height):
@@ -155,8 +175,7 @@ def passage_popup(chunk):
     def popup():
         start = html.escape(textwrap.shorten(chunk["text"], 350, placeholder="...")).replace("$", "&#36;")
         st.markdown(f'<div class="passage">{start}</div>', unsafe_allow_html=True)
-        arxiv = next(p["arxiv"] for p in PAPERS if p["id"] == chunk["paper"])
-        st.link_button(f"Read page {chunk['page']} on arXiv", f"https://arxiv.org/pdf/{arxiv}#page={chunk['page']}")
+        st.link_button(f"Read page {chunk['page']} on arXiv", page_link(chunk))
     popup()
 
 
@@ -300,7 +319,8 @@ with left:
     # Inside a form, pressing Enter and clicking Ask do the same thing
     with st.form("ask", border=False):
         box_side, button_side = st.columns([6, 1], vertical_alignment="bottom")
-        question = box_side.text_input("Your question", key="question", placeholder="What would you like to know?")
+        question = box_side.text_input("Your question", key="question", max_chars=300,
+                                       placeholder="What would you like to know?")
         button_side.form_submit_button("Ask", type="primary", width="stretch")
 
 if not question.strip():
@@ -336,7 +356,12 @@ with answer_side:
     if was_saved:
         text, writing = saved["answer"], None
     try:
-        if not text:
+        if not text and len(answers) >= PER_VISITOR:
+            box.warning(f"You've used your {PER_VISITOR} questions for this visit, so everyone gets a turn. You can still "
+                        "see the passages that match your question, or try one of the examples.")
+        elif not text and not daily_limit().take():
+            box.warning(DAY_USED_UP)
+        elif not text:
             box.markdown('<div class="answer">Reading the passages...</div>', unsafe_allow_html=True)
             start = time.perf_counter()
             for piece in stream_answer(question, top, retries=0):
@@ -344,12 +369,16 @@ with answer_side:
                 show_answer(box, text, top)
             writing = time.perf_counter() - start
             answers[key] = text, writing
-        show_answer(box, text, top)
+        if text:
+            show_answer(box, text, top)
     except RateLimitError as error:
         text = ""
         box.warning(limit_message(error))
     except (APIError, RuntimeError) as error:
-        box.error(f"No answer from Groq. Check your connection and the key in .env. Details: {error}")
+        text = ""
+        print(f"Groq error: {error}")  # the details are for me, not for visitors
+        box.error("The answer couldn't be written just now. You can still see the passages that match "
+                  "your question, or try one of the examples.")
 
     st.caption(time_line(times, writing) + (" This example's answer was written earlier and saved." if was_saved else ""))
 

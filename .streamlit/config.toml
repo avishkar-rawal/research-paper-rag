@@ -13,7 +13,6 @@ headingFont = "'Source Serif 4':https://fonts.googleapis.com/css2?family=Source+
 gatherUsageStats = false
 
 [server]
-address = "localhost"
 fileWatcherType = "none"
 
 [client]

@@ -5,8 +5,9 @@ import time
 import urllib.request
 from pathlib import Path
 
-PAPERS = json.loads(Path("papers.json").read_text(encoding="utf-8"))
-PDF_DIR = Path("data/pdf")
+ROOT = Path(__file__).parent
+PAPERS = json.loads((ROOT / "papers.json").read_text(encoding="utf-8"))
+PDF_DIR = ROOT / "data" / "pdf"
 
 
 def main():
