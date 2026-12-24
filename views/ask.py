@@ -270,12 +270,17 @@ def page_map(store, question, top, theme):
         hovertemplate="%{text}<br>Similarity %{z:.2f}<extra></extra>", hoverongaps=False,
         # The scale is fixed, so a question the papers don't cover stays pale
         colorscale=[[0, "#F7F9F9"], [0.5, "#A3B1EC"], [1, BLUE]], zmin=0, zmax=0.6,
-        showscale=False, xgap=2, ygap=2,
+        showscale=False,
     ))
-    for title, page in {(c["title"], c["page"]) for c in top}:
-        row = papers.index(title)
-        fig.add_shape(type="rect", x0=page - 0.5, x1=page + 0.5, y0=row - 0.5, y1=row + 0.5,
-                      line=dict(color=INK, width=2.5))
+    # Every page gets a thin border so pale ones still show, and the pages that were used get a thick one
+    thin = dict(color="#7C888E", width=0.5 if on_phone() else 1)
+    thick = dict(color=INK, width=2 if on_phone() else 3)
+    used = {(c["title"], c["page"]) for c in top}
+    fig.update_layout(shapes=[
+        dict(type="rect", x0=page - 0.5, x1=page + 0.5, y0=papers.index(title) - 0.5, y1=papers.index(title) + 0.5,
+             line=thick if (title, page) in used else thin)
+        for title, page in sorted(closeness, key=lambda p: p in used)  # the thick ones are drawn last, on top
+    ])
     plain(fig, 28 * len(papers) + 30)
     names = [two_lines(t) for t in papers] if on_phone() else papers
     fig.update_xaxes(visible=True, showgrid=False, zeroline=False, tickvals=[1, *range(5, last + 1, 5)], ticks="")
@@ -420,7 +425,7 @@ with answer_side:
 
 st.header("How close each page is to your question")
 st.write("Each row is a paper and each square is a page. Darker squares are closer in meaning, "
-         "and the outlined ones hold the chunks used for the answer.")
+         "and the ones with a thick border hold the chunks used for the answer.")
 st.plotly_chart(page_map(store, question, top, theme), config={"displayModeBar": False})
 st.caption("This shows closeness in meaning only. A pale page can still be used if it shares exact words with the question.")
 

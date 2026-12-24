@@ -18,7 +18,9 @@ h2 { font-weight: 700 !important; letter-spacing: -0.02em; font-size: 1.3rem !im
 /* the terminal font is for labels and controls, and longer text stays in the body font */
 button p, label p, input, summary p, th, td, .bar p, [data-testid="stCaptionContainer"] p, [data-testid="stTopNavLink"] *, [data-baseweb="select"] * { font-family: var(--mono) !important; }
 button p, summary p, th, td { font-size: 0.9rem !important; }
-[data-testid="stBaseButton-secondary"] p { font-size: 0.8rem !important; }  /* so the examples fit on one line */
+/* the examples just fit on one line, and wrap in a narrow window */
+[data-testid="stBaseButton-secondary"] { padding-left: 4px; padding-right: 4px; }
+[data-testid="stBaseButton-secondary"] p { font-size: 0.94rem !important; letter-spacing: -0.045em; white-space: normal !important; }
 [data-testid="stTable"] th, [data-testid="stTable"] th * { color: var(--ink) !important; }
 [data-testid="stCaptionContainer"] { opacity: 1 !important; color: #46525A !important; }
 [data-testid="stCaptionContainer"] p { font-size: 0.8rem !important; }
