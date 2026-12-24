@@ -60,6 +60,12 @@ So `questions.py` splits the message, and each question gets its own search. Thi
 
 **"Why not let an LLM split the question?"** It would handle odd wording better, but it costs an extra request every time, and the free limit is small. Simple rules took the right chunks from 20 to 36 out of 48.
 
+### When the spelling doesn't match
+
+"What is U-Net?" worked and "what is unet?" didn't. The paper always writes "U-Net", which is searched as two words, `u` and `net`. "unet" is one word that appears nowhere in the papers, so keyword search had nothing to match, and the embedding model didn't recognise it either.
+
+`fix_names` in `questions.py` puts the hyphen back before searching. It covers the paper names, not typing mistakes in general.
+
 ## 7. Testing
 
 **Search**, tested on 25 questions that have an answer:
