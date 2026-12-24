@@ -288,13 +288,14 @@ def choice_chart(store, question, before, top, theme):
     """Follow each chunk from the two searches, through the combined list, to the final five."""
     size = len(before)
     lists = {  # name: (ids in order, x, the height where the list starts)
-        "By meaning": (list(store.by_meaning(question, theme=theme)), 0, 0),
-        "By words": (list(store.by_words(question, theme=theme)), 0, size + 4),
+        "Semantic search": (list(store.by_meaning(question, theme=theme)), 0, 0),
+        "Keyword search": (list(store.by_words(question, theme=theme)), 0, size + 4),
         "Combined": ([c["id"] for c in before], 1, size / 2 + 2),
     }
     fig = go.Figure()
     for name, (ids, x, start) in lists.items():
-        fig.add_annotation(x=x, y=start - 1, text=f"<b>{name}</b>", showarrow=False)
+        heading = name.replace(" ", "<br>")  # one line gets cut off in a narrow window
+        fig.add_annotation(x=x, y=start - 1, text=f"<b>{heading}</b>", showarrow=False, bgcolor=PAPER)
         fig.add_scatter(x=[x] * len(ids), y=[start + n for n in range(1, len(ids) + 1)], mode="markers",
                         marker=dict(color="#CFCFD4", size=5), hoverinfo="skip")
 
@@ -424,10 +425,12 @@ st.plotly_chart(page_map(store, question, top, theme), config={"displayModeBar":
 st.caption("This shows closeness in meaning only. A pale page can still be used if it shares exact words with the question.")
 
 st.header("How the five chunks were chosen")
-st.write("One search ranks chunks by meaning, using the cosine similarity between all-MiniLM-L6-v2 embeddings. "
-         "The other ranks them by shared words, using BM25. Reciprocal rank fusion then combines the two lists "
+st.write("Semantic search ranks chunks by meaning, using the cosine similarity between all-MiniLM-L6-v2 embeddings. "
+         "Keyword search ranks them by shared words, using BM25. Reciprocal rank fusion then combines the two lists "
          f"into one list of {len(before)}. Finally, a cross-encoder (ms-marco-MiniLM-L-6-v2) reads each of those "
          "together with your question and keeps the best five.")
 st.plotly_chart(choice_chart(store, question, before, top, theme), config={"displayModeBar": False})
+st.markdown('Each line is a chunk. The colour shows its topic, <mark class="rag">RAG</mark> or '
+            '<mark class="vision">computer vision</mark>.', unsafe_allow_html=True)
 st.caption("The numbers are positions in each list. If a chunk has no line from one of the searches, "
            "that search didn't have it in its first 20.")
