@@ -106,10 +106,11 @@ st.caption("Ranked #1 is the best. Not found means the right chunk wasn't in the
            f"[The full answers are on GitHub]({REPO}/eval/results/new.jsonl).")
 
 st.header("The setups I compared")
-st.write("How often each one found the right chunk, on the same 25 questions.")
+st.write("How often each one found the right chunk, on the same 25 questions. Semantic search matches meaning, "
+         "keyword search matches words, and hybrid search combines the two.")
 setups = pd.read_csv(RESULTS / "search.csv")
-ways = {"meaning": "By meaning", "words": "By words", "hybrid": "Both",
-        "meaning + rerank": "By meaning, then reranked", "hybrid + rerank": "Both, then reranked"}
+ways = {"meaning": "Semantic search", "words": "Keyword search (BM25)", "hybrid": "Hybrid search",
+        "meaning + rerank": "Semantic search + reranking", "hybrid + rerank": "Hybrid search + reranking"}
 for s in setups.itertuples():
-    label = f"{ways[s.search]}, {s.chunk_size:,} characters" + (", with titles" if s.titles else "")
+    label = f"{ways[s.search]}, {s.chunk_size:,}-character chunks" + (" with paper titles" if s.titles else "")
     bar(label, s.found_in_top_5, s.questions, key=s.search == "hybrid + rerank")
