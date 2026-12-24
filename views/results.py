@@ -51,7 +51,7 @@ def verdict(row):
 def change(fix):
     """Say what the second check decided."""
     (column, value), = fix["change"].items()
-    return f"changed to {'' if value else 'not '}{'correct' if column == 'correct' else 'fully backed'}"
+    return f"now marked {'' if value else 'not '}{'correct' if column == 'correct' else 'faithful'}"
 
 
 log = pd.read_csv(RESULTS / "search_log.csv").set_index("id")
@@ -97,11 +97,11 @@ st.table(pd.DataFrame(
 st.caption("An answer can be correct and still include a detail that the passages don't back up.")
 with st.expander("How the answers were marked"):
     written = sum(int((rows["answerable"] & ~rows["refused"]).sum()) for rows in answers.values())
-    st.write("Every answer got a yes or no on two things. Is it correct, and is every claim in it backed by the passages? "
-             "An LLM that didn't write the answers decided first. Then an AI assistant read each answer again next to "
-             "its passages and corrected the decisions that were wrong. The table shows the numbers after both checks.")
-    st.write(f"The second check corrected {len(second_check)} of the {written * 2} decisions, two for each of the "
-             f"{written} answers. Here is each one, with the reason.")
+    st.write(f"I used **LLM-as-a-judge**. A different LLM checked each of the {written} answers for two things.")
+    st.markdown("- **Correctness** Does it match the reference answer?\n"
+                "- **Faithfulness** Is every claim backed by the retrieved passages?")
+    st.write(f"That makes {written * 2} checks. An AI assistant then went through them again and found that the judge "
+             f"got {len(second_check)} wrong. These are the {len(second_check)} I corrected, and the table already includes them.")
     names = {"start": "first setup", "final": "final setup", "new": "final setup, new questions"}
     asked = {q["id"]: q["question"] for q in old_questions + new_questions}
     for fix in second_check:
@@ -123,13 +123,13 @@ for q in new_questions:
         said = re.sub(r"\s*[\[【]\d+[\]】]", "", row.answer)  # the passages aren't listed here, so drop [1]
         st.markdown(f"**The app's answer**\n\n{html.escape(said).replace('$', '&#36;')}")
         if q["answerable"]:
-            st.markdown(f"**The correct answer**\n\n{q['reference']}")
+            st.markdown(f"**The reference answer**\n\n{q['reference']}")
             st.markdown(f"**Where the right passage came**\n\n{place(new.loc[q['id']])}")
         else:
             st.markdown("The papers don't answer this, so refusing is right.")
         for fix in second_check:
             if (fix["setup"], fix["id"]) == ("new", q["id"]):
-                st.markdown(f"**Why it isn't fully backed by the passages**\n\n{fix['reason']}")
+                st.markdown(f"**Why it isn't faithful to the passages**\n\n{fix['reason']}")
 
 st.header("The setups I compared")
 st.write("Each setup was tested on the same 25 questions. I changed the passage size first, then added paper titles, "

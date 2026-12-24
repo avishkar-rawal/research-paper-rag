@@ -39,7 +39,7 @@ Then I tested the written answers on all 30 questions, including 5 that the pape
 
 An answer can be correct and still include a detail that the passages don't back up. That's why the third row is lower than the first.
 
-**How the answers were marked.** Every answer was checked twice. First, an LLM that didn't write the answers marked them. Then an AI assistant read each one again next to its passages and corrected the marks that were wrong. All the tables show the numbers after both checks. The 10 changed marks, with reasons, are in `eval/second_check.json`.
+**How the answers were marked.** I used LLM-as-a-judge. A different LLM checked each answer for correctness (does it match the reference answer?) and faithfulness (is every claim backed by the retrieved passages?). An AI assistant then went through all 114 checks again and found that the judge got 10 wrong. The tables include those corrections. The 10 changes, with reasons, are in `eval/second_check.json`.
 
 I reviewed all 30 questions myself, after an AI agent had checked each one against the papers.
 
