@@ -22,6 +22,8 @@ mark.vision { background: #8FB8E8; }
 [data-testid="stPopoverButton"] div[aria-hidden="true"] { display: none; }
 [data-testid="stHorizontalBlock"]:has(> [data-testid="stElementContainer"] h2) { padding-top: 0.65rem; }
 [class*="st-key-map"] [data-testid="stPlotlyChart"] { border: 1.5px solid #A3A3AD; border-radius: 4px; overflow: hidden; }
+.over-dot .nsewdrag { cursor: pointer !important; }
+.points path.lit { stroke: #8C1D2F !important; stroke-width: 3px !important; filter: drop-shadow(0 0 5px #8C1D2F); }
 [data-testid="stCaptionContainer"] { opacity: 0.8 !important; }
 [data-testid="stTextInput"] input { font-size: 1.15rem; padding: 0.8rem; }
 .bar { margin: 0 0 1.1rem; max-width: 760px; }

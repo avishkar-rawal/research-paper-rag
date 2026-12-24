@@ -48,6 +48,12 @@ def verdict(row):
     return "Correct" if row.correct else "Wrong"
 
 
+def change(fix):
+    """Say what the second check decided."""
+    (column, value), = fix["change"].items()
+    return f"changed to {'' if value else 'not '}{'correct' if column == 'correct' else 'fully backed'}"
+
+
 log = pd.read_csv(RESULTS / "search_log.csv").set_index("id")
 start, final, new = (log[log["setup"] == name] for name in ("start", "final", "new"))
 old_questions, new_questions = load_questions("questions.json"), load_questions("new_questions.json")
@@ -90,17 +96,19 @@ st.table(pd.DataFrame(
 ))
 st.caption("An answer can be correct and still include a detail that the passages don't back up.")
 with st.expander("How the answers were marked"):
-    st.write("Every answer was checked twice. First, an LLM that didn't write the answers marked them. "
-             "Then an AI assistant read each one again next to its passages and corrected the marks that were wrong. "
-             "The table shows the numbers after both checks.")
-    st.write(f"The second check changed {len(second_check)} marks.")
+    written = sum(int((rows["answerable"] & ~rows["refused"]).sum()) for rows in answers.values())
+    st.write("Every answer got a yes or no on two things. Is it correct, and is every claim in it backed by the passages? "
+             "An LLM that didn't write the answers decided first. Then an AI assistant read each answer again next to "
+             "its passages and corrected the decisions that were wrong. The table shows the numbers after both checks.")
+    st.write(f"The second check corrected {len(second_check)} of the {written * 2} decisions, two for each of the "
+             f"{written} answers. Here is each one, with the reason.")
     names = {"start": "first setup", "final": "final setup", "new": "final setup, new questions"}
     asked = {q["id"]: q["question"] for q in old_questions + new_questions}
     for fix in second_check:
-        st.markdown(f"- **{asked[fix['id']]}** ({names[fix['setup']]}) {fix['reason']}")
+        st.markdown(f"- **{asked[fix['id']]}** ({names[fix['setup']]}, {change(fix)}) {fix['reason']}")
 
-st.header("What went wrong on the new questions")
-st.write("All three misses began in the search. The right passage wasn't in the five that the LLM reads, "
+st.header("Every new question")
+st.write("Twelve of these have an answer in the papers, and the app got nine right. All three misses began in the search. The right passage wasn't in the five that the LLM reads, "
          "so it gave up once and answered wrongly twice. In one case the right passage was third until the reranker "
          "moved it down to seventh. I haven't changed the setup since, because these questions would no longer be a fair test.")
 
@@ -113,9 +121,10 @@ for q in new_questions:
     icon = ":material/check:" if result in ("Correct", "Rightly refused") else ":material/close:"
     with st.expander(f"{q['question']} **{result}**", icon=icon):
         said = re.sub(r"\s*[\[【]\d+[\]】]", "", row.answer)  # the passages aren't listed here, so drop [1]
-        st.markdown(f"**The app said**\n\n{html.escape(said).replace('$', '&#36;')}")
+        st.markdown(f"**The app's answer**\n\n{html.escape(said).replace('$', '&#36;')}")
         if q["answerable"]:
             st.markdown(f"**The correct answer**\n\n{q['reference']}")
+            st.markdown(f"**Where the right passage came**\n\n{place(new.loc[q['id']])}")
         else:
             st.markdown("The papers don't answer this, so refusing is right.")
         for fix in second_check:
@@ -132,8 +141,9 @@ for s in setups.itertuples():
     label = f"{ways[s.search]}, {s.chunk_size:,} characters" + (", with titles" if s.titles else "")
     bar(label, s.found_in_top_5, s.questions, key=s.search == "hybrid + rerank")
 
-st.header("Every question in the first set")
-st.write("This shows where the right passage came among the five that the LLM reads. Ranked #1 is the best. "
+st.header("Where the right passage came, for the first set")
+st.write("These are the questions I used to choose the setup, so this compares the first setup with the final one. "
+         "It shows where the right passage came among the five that the LLM reads. Ranked #1 is the best. "
          "Not found means it wasn't in the five, so the LLM never saw it.")
 st.table(pd.DataFrame({
     "First setup": [place(r) for r in start.itertuples()],

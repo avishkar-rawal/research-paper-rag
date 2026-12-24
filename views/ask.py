@@ -179,6 +179,26 @@ def passage_popup(chunk):
     popup()
 
 
+# Plotly has no setting for this, so a little JavaScript lights up the dot under the mouse
+GLOW = """<script>
+if (!window.dotGlow) {
+  window.dotGlow = true;
+  document.addEventListener("mousemove", (event) => {
+    const chart = event.target.closest?.('[class*="st-key-map"] .js-plotly-plot');
+    setTimeout(() => {  // Plotly needs a moment to work out which dot it is
+      document.querySelectorAll(".points path.lit").forEach((dot) => dot.classList.remove("lit"));
+      document.querySelectorAll(".over-dot").forEach((map) => map.classList.remove("over-dot"));
+      const point = chart?.querySelector(".hovertext") && chart._hoverdata?.[0];
+      if (!point?.customdata) return;  // the star can't be clicked
+      chart.classList.add("over-dot");
+      chart.querySelectorAll(".scatterlayer .trace")[point.curveNumber]
+        ?.querySelectorAll(".points path")[point.pointNumber]?.classList.add("lit");
+    }, 60);
+  });
+}
+</script>"""
+
+
 @st.fragment  # a click redraws only the map, not the whole page
 def show_map(store, fig, key):
     """Show the map, and open a passage when its dot is clicked."""
@@ -196,6 +216,8 @@ def show_map(store, fig, key):
             "displayModeBar": not on_phone(), "scrollZoom": not on_phone(), "displaylogo": False,
             "modeBarButtons": [["zoomIn2d", "zoomOut2d", "resetScale2d"]],
         })
+    if not on_phone():
+        st.html(GLOW, unsafe_allow_javascript=True)
     clicked = st.session_state.pop("clicked", None)
     if clicked:
         passage_popup(store.chunks[clicked])
