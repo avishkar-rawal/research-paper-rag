@@ -20,7 +20,7 @@ button p, label p, input, summary p, th, td, .bar p, [data-testid="stCaptionCont
 button p, summary p, th, td { font-size: 0.9rem !important; }
 /* the examples just fit on one line, and wrap in a narrow window */
 [data-testid="stBaseButton-secondary"] { padding-left: 4px; padding-right: 4px; }
-[data-testid="stBaseButton-secondary"] p { font-size: 0.94rem !important; letter-spacing: -0.045em; white-space: normal !important; }
+[data-testid="stBaseButton-secondary"] p { font-size: 0.92rem !important; letter-spacing: -0.06em; white-space: normal !important; }
 [data-testid="stTable"] th, [data-testid="stTable"] th * { color: var(--ink) !important; }
 [data-testid="stCaptionContainer"] { opacity: 1 !important; color: #46525A !important; }
 [data-testid="stCaptionContainer"] p { font-size: 0.8rem !important; }

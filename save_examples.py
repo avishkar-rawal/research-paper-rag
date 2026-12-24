@@ -8,7 +8,7 @@ from rag.store import BEST, Store
 
 QUESTIONS = [
     "What does Ragas measure?",
-    "How does U-Net need so few images?",
+    "How does U-Net work with so few images?",
     "Why isn't plain BERT used for search?",
 ]
 

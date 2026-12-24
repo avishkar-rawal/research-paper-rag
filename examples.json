@@ -9,15 +9,15 @@
     ],
     "answer": "Ragas evaluates Retrieval‑Augmented Generation systems along three dimensions: faithfulness (whether the answer is grounded in the retrieved context), answer relevance (whether the answer addresses the question), and context relevance (whether the retrieved passages are sufficiently focused). These metrics are computed automatically without requiring reference answers [1][3]"
   },
-  "How does U-Net need so few images?": {
+  "How does U-Net work with so few images?": {
     "passages": [
       "unet-p8-0",
       "unet-p6-0",
       "unet-p1-0",
       "unet-p7-1",
-      "unet-p1-1"
+      "unet-p6-1"
     ],
-    "answer": "U‑Net can be trained from very few annotated images because it relies heavily on data augmentation, especially random elastic deformations that generate smooth, realistic variations of the training samples [2]. This augmentation, together with dropout layers in the contracting path, effectively enlarges the training set and makes the network robust to shifts, rotations, deformations and gray‑value changes [2]. The architecture’s symmetric contracting and expanding paths capture context while enabling precise localization, allowing the model to learn useful features from a small number of examples [3]. As a result, U‑Net achieves state‑of‑the‑art segmentation performance on biomedical images with only a handful of labeled samples [3]."
+    "answer": "U‑Net relies heavily on data augmentation, especially random elastic deformations, to generate many varied training samples from a small set of annotated images. By applying smooth deformations sampled from a Gaussian distribution and additional drop‑out layers, the network can learn robust features even with only a few dozen images. This strategy allows the network to be trained end‑to‑end from very few images while still outperforming previous methods on the ISBI challenge [3][2]."
   },
   "Why isn't plain BERT used for search?": {
     "passages": [
