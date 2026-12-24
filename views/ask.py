@@ -28,7 +28,7 @@ with st.spinner("Getting ready..."):
     from rag.load import DATA, PAPERS, ROOT
     from rag.store import BEST, Store, embedder
 
-INK, PAPER = "#222222", "#FFFFFF"
+INK, PAPER, BLUE = "#14191C", "#E3E7E8", "#1F3FD1"  # the same colours as in app.py
 MARKER = {"RAG": "#F2C14E", "Computer vision": "#8FB8E8"}
 # Saved answers, so the examples work even when Groq's free limit is used up
 EXAMPLES = json.loads((ROOT / "examples.json").read_text(encoding="utf-8"))
@@ -118,7 +118,7 @@ def plain(fig, height):
     fig.update_layout(
         height=height, margin=dict(l=0, r=0, t=0, b=0), showlegend=False, dragmode=False,
         paper_bgcolor="rgba(0,0,0,0)", plot_bgcolor="rgba(0,0,0,0)",
-        font=dict(family="'Source Serif 4', Georgia, serif", color=INK, size=13),
+        font=dict(family="'JetBrains Mono', Consolas, monospace", color=INK, size=12),
         hoverlabel=dict(bgcolor=PAPER, font_color=INK),
     )
     fig.update_xaxes(visible=False)
@@ -127,14 +127,14 @@ def plain(fig, height):
 
 
 def paper_map(store, top=None, close_up=False):
-    """Every chunk is a dot. The chunks used for the answer are joined to the question."""
+    """Every chunk is a square. The chunks used for the answer are joined to the question."""
     xy = map_positions(BEST["chunk_size"])
     fig = go.Figure()
     for theme, colour in MARKER.items():
         chunks = [c for c in store.chunks.values() if c["theme"] == theme]
         fig.add_scatter(
             x=[xy[c["id"]][0] for c in chunks], y=[xy[c["id"]][1] for c in chunks], mode="markers",
-            marker=dict(color=colour, size=8, line=dict(color=INK, width=0.4)),
+            marker=dict(color=colour, size=8, symbol="square", line=dict(color=INK, width=0.4)),
             text=[f"{c['title']}, page {c['page']}" for c in chunks], hoverinfo="text",
             customdata=[c["id"] for c in chunks],
         )
@@ -145,11 +145,11 @@ def paper_map(store, top=None, close_up=False):
             fig.add_scatter(x=[x, sx], y=[y, sy], mode="lines", line=dict(color=INK, width=2), hoverinfo="skip")
         fig.add_scatter(
             x=spots[:, 0], y=spots[:, 1], mode="markers", hoverinfo="text",
-            marker=dict(color=[MARKER[c["theme"]] for c in top], size=17, line=dict(color=INK, width=2.5)),
+            marker=dict(color=[MARKER[c["theme"]] for c in top], size=16, symbol="square", line=dict(color=INK, width=2.5)),
             text=[f"{c['title']}, page {c['page']}" for c in top], customdata=[c["id"] for c in top],
         )
         fig.add_scatter(x=[x], y=[y], mode="markers", hoverinfo="text", text=["Your question"],
-                        marker=dict(color="#8C1D2F", size=20, symbol="star"))
+                        marker=dict(color=BLUE, size=22, symbol="star", line=dict(color=PAPER, width=1.5)))
     fig.update_traces(unselected_marker_opacity=1, selector=dict(mode="markers"))  # don't fade the rest on a click
     plain(fig, 460)
     if close_up:
@@ -179,13 +179,13 @@ def chunk_popup(chunk):
     popup()
 
 
-# Plotly has no setting for this, so a little JavaScript lights up the dot under the mouse
+# Plotly has no setting for this, so a little JavaScript lights up the square under the mouse
 GLOW = """<script>
 if (!window.dotGlow) {
   window.dotGlow = true;
   document.addEventListener("mousemove", (event) => {
     const chart = event.target.closest?.('[class*="st-key-map"] .js-plotly-plot');
-    setTimeout(() => {  // Plotly needs a moment to work out which dot it is
+    setTimeout(() => {  // Plotly needs a moment to work out which square it is
       document.querySelectorAll(".points path.lit").forEach((dot) => dot.classList.remove("lit"));
       document.querySelectorAll(".over-dot").forEach((map) => map.classList.remove("over-dot"));
       const point = chart?.querySelector(".hovertext") && chart._hoverdata?.[0];
@@ -201,15 +201,15 @@ if (!window.dotGlow) {
 
 @st.fragment  # a click redraws only the map, not the whole page
 def show_map(store, fig, key):
-    """Show the map, and open a chunk when its dot is clicked."""
+    """Show the map, and open a chunk when its square is clicked."""
     def remember_click():
         points = st.session_state[key].selection.points
         if points:
             st.session_state["last_dot"] = points[0].get("customdata")  # the star has none
-        # Clicking the same dot again arrives as "nothing selected", so open the last one again
+        # Clicking the same square again arrives as "nothing selected", so open the last one again
         st.session_state["clicked"] = st.session_state.get("last_dot")
 
-    # Streamlit turns dragging back on when dots can be clicked, so phones do without clicks
+    # Streamlit turns dragging back on when squares can be clicked, so phones do without clicks
     on_select = "ignore" if on_phone() else remember_click
     with st.container(key=key.replace(" ", "-") + "-box"):
         st.plotly_chart(fig, key=key, on_select=on_select, selection_mode="points", config={
@@ -233,7 +233,7 @@ def title_with_info(show_title):
                 "The app turns each chunk into 384 numbers that describe its meaning. "
                 "Nobody can draw 384 directions, so a method called [t-SNE](https://lvdmaaten.github.io/tsne/) gives each chunk a spot on a flat page "
                 "and keeps chunks with similar meanings close together.\n\n"
-                "Dots that sit close together are usually about similar things. "
+                "Squares that sit close together are usually about similar things. "
                 "The gaps between far-apart groups don't mean much, and neither does up, down, left or right.\n\n"
                 "The map is only a picture. The search itself uses all 384 numbers."
             )
@@ -269,7 +269,7 @@ def page_map(store, question, top, theme):
         text=[[f"{title}, page {n}" for n in pages] for title in papers],
         hovertemplate="%{text}<br>Similarity %{z:.2f}<extra></extra>", hoverongaps=False,
         # The scale is fixed, so a question the papers don't cover stays pale
-        colorscale=[[0, "#F8EDEE"], [0.5, "#E3AEB6"], [1, "#B8475B"]], zmin=0, zmax=0.6,
+        colorscale=[[0, "#F7F9F9"], [0.5, "#A3B1EC"], [1, BLUE]], zmin=0, zmax=0.6,
         showscale=False, xgap=2, ygap=2,
     ))
     for title, page in {(c["title"], c["page"]) for c in top}:
@@ -297,7 +297,7 @@ def choice_chart(store, question, before, top, theme):
         heading = name.replace(" ", "<br>")  # one line gets cut off in a narrow window
         fig.add_annotation(x=x, y=start - 1, text=f"<b>{heading}</b>", showarrow=False, bgcolor=PAPER)
         fig.add_scatter(x=[x] * len(ids), y=[start + n for n in range(1, len(ids) + 1)], mode="markers",
-                        marker=dict(color="#CFCFD4", size=5), hoverinfo="skip")
+                        marker=dict(color="#A5AFB4", size=5, symbol="square"), hoverinfo="skip")
 
     _, middle, start = lists["Combined"]
     fig.add_annotation(x=2, y=start - 1, text="<b>Reranked</b>", showarrow=False)
@@ -315,7 +315,7 @@ def choice_chart(store, question, before, top, theme):
             fig.add_scatter(x=[x, x_mid], y=[y, y_mid], mode="lines", hoverinfo="skip",
                             line=dict(color=MARKER[c["theme"]], width=5))
         for x, y, rank in [spots[start], *routes]:
-            fig.add_scatter(x=[x], y=[y], mode="markers", marker=dict(color=INK, size=9),
+            fig.add_scatter(x=[x], y=[y], mode="markers", marker=dict(color=INK, size=9, symbol="square"),
                             hovertemplate=f"{name}<br>Number {rank}<extra></extra>")
             if x < 2:
                 fig.add_annotation(x=x, y=y, text=str(rank), showarrow=False, xanchor="right", xshift=-9,
@@ -347,7 +347,7 @@ with left:
         button_side.form_submit_button("Ask", type="primary", width="stretch")
 
 if not question.strip():
-    st.header("Every dot is a chunk")
+    st.header("Every square is a chunk")
     title_with_info(lambda: st.write(
         "A chunk is a short piece of a paper. Chunks about similar things sit close together. "
         + ("Ask" if on_phone() else "Click one to read it, or ask")

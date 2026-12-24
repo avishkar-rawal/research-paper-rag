@@ -10,32 +10,51 @@ sys.path.insert(0, str(Path(__file__).parent / "src"))
 
 STYLE = """
 <style>
-.block-container { max-width: 1180px; padding-top: 3.5rem; }
-h1 { color: #8C1D2F !important; font-weight: 700 !important; letter-spacing: -0.02em; font-size: clamp(2.4rem, 6vw, 4.2rem) !important; line-height: 1 !important; }
-h2 { font-weight: 600 !important; letter-spacing: -0.01em; font-size: 1.5rem !important; }
-mark { color: #222222; -webkit-box-decoration-break: clone; box-decoration-break: clone; padding: 0.05em 0.2em; border-radius: 0.2em 0.5em 0.3em 0.45em; }
+:root { --ink: #14191C; --blue: #1F3FD1; --panel: #F7F9F9; --mono: 'JetBrains Mono', Consolas, monospace; }
+.block-container { max-width: 1180px; padding-top: 4.5rem; }
+h1 { color: var(--blue) !important; font-weight: 700 !important; letter-spacing: -0.04em; font-size: clamp(1.9rem, 4.6vw, 3.2rem) !important; line-height: 1.1 !important; }
+h2 { font-weight: 700 !important; letter-spacing: -0.02em; font-size: 1.3rem !important; }
+
+/* the terminal font is for labels and controls, and longer text stays in the body font */
+button p, label p, input, summary p, th, td, .bar p, [data-testid="stCaptionContainer"] p, [data-testid="stTopNavLink"] *, [data-baseweb="select"] * { font-family: var(--mono) !important; }
+button p, summary p, th, td { font-size: 0.9rem !important; }
+[data-testid="stBaseButton-secondary"] p { font-size: 0.8rem !important; }  /* so the examples fit on one line */
+[data-testid="stTable"] th, [data-testid="stTable"] th * { color: var(--ink) !important; }
+[data-testid="stCaptionContainer"] { opacity: 1 !important; color: #46525A !important; }
+[data-testid="stCaptionContainer"] p { font-size: 0.8rem !important; }
+
+/* boxes */
+[data-testid="stBaseButton-secondary"], [data-testid="stBaseButton-primaryFormSubmit"], [data-testid="stExpander"] details, [data-testid="stAlertContainer"] { border: 2px solid var(--ink) !important; }
+[data-testid="stBaseButton-secondary"], [data-testid="stExpander"] details { background: var(--panel); }
+[data-testid="stBaseButton-secondary"]:hover { background: var(--ink); color: var(--panel); }
+div:has(> [role="dialog"]) { border: 2px solid var(--ink) !important; background: var(--panel) !important; box-shadow: none !important; }
+[data-testid="stTextInput"] input { font-size: 1.05rem; padding: 0.8rem; }
+[data-testid="stTable"] table { background: var(--panel); border: 2px solid var(--ink); }
+.answer { background: var(--panel); border: 2px solid var(--ink); padding: 1.5rem 1.7rem; margin-bottom: 1rem; font-size: 1.08rem; line-height: 1.7; }
+.chunk { line-height: 1.7; padding-bottom: 1rem; }
+mark { color: var(--ink); -webkit-box-decoration-break: clone; box-decoration-break: clone; padding: 0.05em 0.3em; }
 mark.rag { background: #F2C14E; }
 mark.vision { background: #8FB8E8; }
-.answer { background: #F6F6F7; border-left: 4px solid #8C1D2F; padding: 1.6rem 1.8rem; font-size: 1.12rem; line-height: 1.7; }
-.chunk { line-height: 1.7; padding-bottom: 1rem; }
+
+/* the map */
+[class*="st-key-map"] [data-testid="stPlotlyChart"] { background: var(--panel); border: 2px solid var(--ink); overflow: hidden; }
+.over-dot .nsewdrag { cursor: pointer !important; }
+.points path.lit { stroke: var(--blue) !important; stroke-width: 3px !important; filter: drop-shadow(0 0 5px var(--blue)); }
 [data-testid="stPopoverButton"] [data-testid="stIconMaterial"] { font-size: 1.5rem; }
 [data-testid="stPopoverButton"] div[aria-hidden="true"] { display: none; }
 [data-testid="stHorizontalBlock"]:has(> [data-testid="stElementContainer"] h2) { padding-top: 0.65rem; }
-[class*="st-key-map"] [data-testid="stPlotlyChart"] { border: 1.5px solid #A3A3AD; border-radius: 4px; overflow: hidden; }
-.over-dot .nsewdrag { cursor: pointer !important; }
-.points path.lit { stroke: #8C1D2F !important; stroke-width: 3px !important; filter: drop-shadow(0 0 5px #8C1D2F); }
-[data-testid="stCaptionContainer"] { opacity: 0.8 !important; }
-[data-testid="stTextInput"] input { font-size: 1.15rem; padding: 0.8rem; }
+
+/* bars on the results page */
 .bar { margin: 0 0 1.1rem; max-width: 760px; }
-.bar p { display: flex; justify-content: space-between; gap: 1rem; margin: 0 0 0.3rem; }
+.bar p { display: flex; justify-content: space-between; gap: 1rem; margin: 0 0 0.3rem; font-size: 0.9rem; }
 .bar b { white-space: nowrap; }
-.track { background: #EDEDF0; border-radius: 3px; height: 14px; }
-.track div { background: #A3A3AD; border-radius: 3px; height: 14px; }
-.bar.key .track div { background: #8C1D2F; }
+.track { background: var(--panel); border: 2px solid var(--ink); height: 18px; }
+.track div { background: #8A969C; height: 100%; }
+.bar.key .track div { background: var(--blue); }
 </style>
 """
 
-st.set_page_config(page_title="Research Paper Q&A with RAG", page_icon="🖍️", layout="wide")
+st.set_page_config(page_title="Research Paper Q&A with RAG", page_icon=":material/terminal:", layout="wide")
 st.markdown(STYLE, unsafe_allow_html=True)
 
 page = st.navigation([
