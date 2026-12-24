@@ -1,6 +1,7 @@
 """Get a message ready to search. Fix the paper names and split it if it asks several things."""
 
 import re
+from difflib import get_close_matches
 
 from .load import PAPERS
 
@@ -11,14 +12,23 @@ STARTERS = "what|why|how|who|which|when|where|do|does|did|is|are|can"
 BREAK = re.compile(rf"\?+\s*(?:and\s+|also\s+)*|,?\s+and\s+(?=(?:also\s+)?(?:{STARTERS})\b)", re.IGNORECASE)
 POINTS_BACK = re.compile(r"\b(it|its|they|them|their|this|that|these|those)\b", re.IGNORECASE)
 
-# {"unet": "U-Net", "sentencebert": "Sentence-BERT", "selfrag": "Self-RAG"}
-HYPHENATED = {p["title"].replace("-", "").lower(): p["title"]
-              for p in PAPERS if "-" in p["title"] and " " not in p["title"]}
+# {"unet": "U-Net", "sentencebert": "Sentence-BERT", "yolo": "YOLO", ...}
+NAMES = {p["title"].replace("-", "").lower(): p["title"] for p in PAPERS if " " not in p["title"]}
+# One letter away from a name, but these are real words or other models
+NOT_TYPOS = {"resnext", "yolox", "unetr", "reset", "unset", "unmet", "raga", "rags"}
 
 
 def fix_names(message):
-    """The papers never write "unet", so searching for it finds nothing. Put the hyphen back."""
-    return re.sub(r"\w+", lambda word: HYPHENATED.get(word[0].lower(), word[0]), message)
+    """Turn "unet" and "unett" into "U-Net". The papers never write either, so a search would find nothing."""
+    def fix(match):
+        word = match[0].lower()
+        # Short words are left alone, or the "Net" in "U-Net" would be changed too. So are names like yolo9
+        if len(word) < 4 or word in NOT_TYPOS or not word.isalpha():
+            return match[0]
+        close = get_close_matches(word, NAMES, n=1, cutoff=0.85)  # about one wrong letter
+        return NAMES[close[0]] if close else match[0]
+
+    return re.sub(r"\w+", fix, message)
 
 
 def split_question(message):

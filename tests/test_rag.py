@@ -6,7 +6,7 @@ from rag.answer import build_prompt, cited, limit_message, refused
 from rag.evaluate import pending, reciprocal_rank
 from rag.limits import DailyLimit
 from rag.load import clean, split_pages
-from rag.questions import HYPHENATED, fix_names, split_question
+from rag.questions import fix_names, split_question
 from rag.store import merge_rankings
 
 
@@ -40,7 +40,7 @@ def test_citations_and_refusals_are_recognised():
 
 def test_a_message_is_split_into_its_questions():
     assert split_question("Why isn't BERT used for search? and what is yolo?") == [
-        "Why isn't BERT used for search", "what is yolo"]
+        "Why isn't BERT used for search", "what is YOLO"]
     assert split_question("What is YOLO? How fast is it?")[1] == "What is YOLO How fast is it"
     assert split_question("What does Ragas measure?") == ["What does Ragas measure?"]
     assert split_question("What are precision and recall?") == ["What are precision and recall?"]
@@ -50,7 +50,12 @@ def test_paper_names_get_their_hyphen_back():
     assert fix_names("what is unet?") == "what is U-Net?"
     assert fix_names("Is SelfRAG better than sentencebert?") == "Is Self-RAG better than Sentence-BERT?"
     assert fix_names("What is U-Net, and what is a subnet?") == "What is U-Net, and what is a subnet?"
-    assert len(HYPHENATED) == 3
+
+
+def test_small_typing_mistakes_in_paper_names_are_fixed():
+    assert fix_names("what is resnt, raggas and yollo?") == "what is ResNet, Ragas and YOLO?"
+    for other in ("What is ResNeXt?", "What is YOLOX?", "What is YOLOv8?", "How do I reset it?", "Is BERT in RAG?"):
+        assert fix_names(other) == other
 
 
 def test_only_messages_with_several_questions_get_the_longer_prompt():

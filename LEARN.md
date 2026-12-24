@@ -64,7 +64,11 @@ So `questions.py` splits the message, and each question gets its own search. Thi
 
 "What is U-Net?" worked and "what is unet?" didn't. The paper always writes "U-Net", which is searched as two words, `u` and `net`. "unet" is one word that appears nowhere in the papers, so keyword search had nothing to match, and the embedding model didn't recognise it either.
 
-`fix_names` in `questions.py` puts the hyphen back before searching. It covers the paper names, not typing mistakes in general.
+`fix_names` in `questions.py` puts the hyphen back before searching. It also fixes small typing mistakes in the paper names, like "resnt". This is called *query normalisation*. A general spellchecker could "correct" technical words, so it only looks for the names of the papers, and leaves real names like ResNeXt alone.
+
+**What I tried and left out.** Ignoring filler words ("what", "is") and matching word endings ("image" and "images") both changed the keyword search, but the final setup stayed at 24 of 25 with the same MRR.
+
+**"When would you let an LLM rewrite the question?"** Only when the search looks bad, because each rewrite costs a request. The reranker's top score is one sign. It was very low for 6 of the 8 questions the papers can't answer, and for only 1 of the 37 they can. But it was *not* low for the 4 questions where the search missed the right chunk. So a low score shows that nothing related was found. It doesn't show that the search picked the wrong chunk.
 
 ## 7. Testing
 
