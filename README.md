@@ -34,12 +34,12 @@ Then I tested the written answers on all 30 questions, including 5 that the pape
 |---|---|---|
 | Correct answers | 21 of 25 | **24 of 25** |
 | Gave up when the answer was there | 3 of 25 | 1 of 25 |
-| Every claim backed by the passages | 16 of 22 | 21 of 24 |
+| Every claim backed by the passages | 17 of 22 | 21 of 24 |
 | Said it doesn't know when it should | 5 of 5 | 5 of 5 |
 
 An answer can be correct and still include a detail that the passages don't back up. That's why the third row is lower than the first.
 
-**How the answers were marked.** Every answer was checked twice. First, an LLM that didn't write the answers marked them. Then an AI assistant read each one again next to its passages and corrected the marks that were wrong. All the tables show the numbers after both checks. The 11 changed marks, with reasons, are in `eval/second_check.json`.
+**How the answers were marked.** Every answer was checked twice. First, an LLM that didn't write the answers marked them. Then an AI assistant read each one again next to its passages and corrected the marks that were wrong. All the tables show the numbers after both checks. The 10 changed marks, with reasons, are in `eval/second_check.json`.
 
 I reviewed all 30 questions myself, after an AI agent had checked each one against the papers.
 
@@ -60,7 +60,7 @@ I froze the setup and then tested it once on 15 new questions that had played no
 The new score is lower, and I trust it more. All three misses began in the search. The right passage wasn't in the top 5, so the model gave up once and answered wrongly twice.
 
 - **Reranking can hurt.** For "How does Ragas work out the answer relevance score?", the right passage was 3rd before reranking and 7th after, just outside the five the model sees.
-- **Even correct answers can add things.** About a quarter of the new answers included a claim the passages don't back up. One reached the right conclusion, but compared two averages from different tables.
+- **Even correct answers can add things.** About a quarter of the new answers included a claim the passages don't back up. One reached the right conclusion, but compared an average over seven tests with a score from just one.
 
 I haven't changed the setup since. If I had, these questions would no longer be a fair test.
 

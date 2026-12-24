@@ -65,7 +65,7 @@ The model gets five numbered passages and three rules. Use only these passages, 
 - *Backed by the passages* means it didn't add things of its own.
 - *Refusals* are good for the 5 questions the papers can't answer, and bad for the other 25.
 
-A second model does the marking. A model can be generous to its own writing, so the writer and the judge are different models. The judge can still be wrong, so every answer was read a second time next to its passages. That changed 11 marks out of 57 answers, nearly all because the judge had missed a claim the passages don't back up. The final counts are 16 of 22 for the first setup, 21 of 24 for the final one and 8 of 11 for the new questions. The reasons are in `eval/second_check.json`.
+A second model does the marking. A model can be generous to its own writing, so the writer and the judge are different models. The judge can still be wrong, so every answer was read a second time next to its passages. That changed 10 marks out of 57 answers, nearly all because the judge had missed a claim the passages don't back up. The final counts are 17 of 22 for the first setup, 21 of 24 for the final one and 8 of 11 for the new questions. The reasons are in `eval/second_check.json`.
 
 **"Can you trust an LLM as a judge?"** For whether an answer is correct, mostly. It was much weaker at spotting small claims the passages don't support, so check those yourself.
 
