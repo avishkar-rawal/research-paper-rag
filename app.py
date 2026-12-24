@@ -17,7 +17,7 @@ mark { color: #222222; -webkit-box-decoration-break: clone; box-decoration-break
 mark.rag { background: #F2C14E; }
 mark.vision { background: #8FB8E8; }
 .answer { background: #F6F6F7; border-left: 4px solid #8C1D2F; padding: 1.6rem 1.8rem; font-size: 1.12rem; line-height: 1.7; }
-.passage { line-height: 1.7; padding-bottom: 1rem; }
+.chunk { line-height: 1.7; padding-bottom: 1rem; }
 [data-testid="stPopoverButton"] [data-testid="stIconMaterial"] { font-size: 1.5rem; }
 [data-testid="stPopoverButton"] div[aria-hidden="true"] { display: none; }
 [data-testid="stHorizontalBlock"]:has(> [data-testid="stElementContainer"] h2) { padding-top: 0.65rem; }

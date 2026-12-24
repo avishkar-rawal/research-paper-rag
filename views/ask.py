@@ -12,7 +12,7 @@ import streamlit as st
 
 st.title("Research Paper Q&A with RAG")
 st.markdown(
-    'Hybrid search and a reranker find the right passages in 12 papers on <mark class="rag">RAG</mark> and '
+    'Hybrid search and a reranker find the right chunks of text in 12 papers on <mark class="rag">RAG</mark> and '
     '<mark class="vision">computer vision</mark>. An LLM then writes the answer and cites the pages it used.',
     unsafe_allow_html=True,
 )
@@ -98,7 +98,7 @@ def page_link(chunk):
     return f"https://arxiv.org/pdf/{arxiv}#page={chunk['page']}"
 
 
-def show_passage(chunk, answer_text):
+def show_chunk(chunk, answer_text):
     """Highlight the sentence closest to the answer, and show it with the sentences on either side.
 
     Most of the papers don't allow copying them in full, so the rest is a link away.
@@ -110,7 +110,7 @@ def show_passage(chunk, answer_text):
     for n in range(max(best - 1, 0), min(best + 2, len(sentences))):
         part = html.escape(textwrap.shorten(sentences[n], 300, placeholder="...")).replace("$", "&#36;")
         parts.append(f'<mark class="{css_class(chunk)}">{part}</mark>' if n == best else part)
-    st.markdown(f'<div class="passage">{" ".join(parts)}</div>', unsafe_allow_html=True)
+    st.markdown(f'<div class="chunk">{" ".join(parts)}</div>', unsafe_allow_html=True)
     st.markdown(f"[Read page {chunk['page']} on arXiv]({page_link(chunk)})")
 
 
@@ -127,7 +127,7 @@ def plain(fig, height):
 
 
 def paper_map(store, top=None, close_up=False):
-    """Every passage is a dot. The passages used for the answer are joined to the question."""
+    """Every chunk is a dot. The chunks used for the answer are joined to the question."""
     xy = map_positions(BEST["chunk_size"])
     fig = go.Figure()
     for theme, colour in MARKER.items():
@@ -169,12 +169,12 @@ def on_phone():
     return "Mobi" in st.context.headers.get("User-Agent", "")
 
 
-def passage_popup(chunk):
-    """The start of the passage, with a link that opens the paper at the same page."""
+def chunk_popup(chunk):
+    """The start of the chunk, with a link that opens the paper at the same page."""
     @st.dialog(f"{chunk['title']}, page {chunk['page']}")
     def popup():
         start = html.escape(textwrap.shorten(chunk["text"], 350, placeholder="...")).replace("$", "&#36;")
-        st.markdown(f'<div class="passage">{start}</div>', unsafe_allow_html=True)
+        st.markdown(f'<div class="chunk">{start}</div>', unsafe_allow_html=True)
         st.link_button(f"Read page {chunk['page']} on arXiv", page_link(chunk))
     popup()
 
@@ -201,7 +201,7 @@ if (!window.dotGlow) {
 
 @st.fragment  # a click redraws only the map, not the whole page
 def show_map(store, fig, key):
-    """Show the map, and open a passage when its dot is clicked."""
+    """Show the map, and open a chunk when its dot is clicked."""
     def remember_click():
         points = st.session_state[key].selection.points
         if points:
@@ -220,7 +220,7 @@ def show_map(store, fig, key):
         st.html(GLOW, unsafe_allow_javascript=True)
     clicked = st.session_state.pop("clicked", None)
     if clicked:
-        passage_popup(store.chunks[clicked])
+        chunk_popup(store.chunks[clicked])
 
 
 def title_with_info(show_title):
@@ -230,9 +230,9 @@ def title_with_info(show_title):
         with st.popover("", icon=":material/info:", type="tertiary", help="How this map is made", width="content"):
             st.markdown(
                 "**How 384 numbers become a flat map**\n\n"
-                "The app turns each passage into 384 numbers that describe its meaning. "
-                "Nobody can draw 384 directions, so a method called [t-SNE](https://lvdmaaten.github.io/tsne/) gives each passage a spot on a flat page "
-                "and keeps passages with similar meanings close together.\n\n"
+                "The app turns each chunk into 384 numbers that describe its meaning. "
+                "Nobody can draw 384 directions, so a method called [t-SNE](https://lvdmaaten.github.io/tsne/) gives each chunk a spot on a flat page "
+                "and keeps chunks with similar meanings close together.\n\n"
                 "Dots that sit close together are usually about similar things. "
                 "The gaps between far-apart groups don't mean much, and neither does up, down, left or right.\n\n"
                 "The map is only a picture. The search itself uses all 384 numbers."
@@ -244,7 +244,7 @@ def show_answer_map(store, top, question):
     title_with_info(lambda: st.header("Where it looked"))
     close_up = on_phone() and st.toggle("Zoom in on my question")
     show_map(store, paper_map(store, top, close_up), key=f"map {question}")
-    st.caption("The star is your question, placed between the five passages it used.")
+    st.caption("The star is your question, placed between the five chunks it used.")
 
 
 def two_lines(title):
@@ -258,7 +258,7 @@ def page_map(store, question, top, theme):
     for chunk_id, score in store.by_meaning(question, n=len(store.ids), theme=theme).items():
         c = store.chunks[chunk_id]
         page = (c["title"], c["page"])
-        closeness[page] = max(score, closeness.get(page, 0))  # a page counts as much as its best passage
+        closeness[page] = max(score, closeness.get(page, 0))  # a page counts as much as its best chunk
 
     papers = [p["title"] for p in PAPERS if theme in (None, p["theme"])]
     last = max(page for _, page in closeness)
@@ -285,7 +285,7 @@ def page_map(store, question, top, theme):
 
 
 def choice_chart(store, question, before, top, theme):
-    """Follow each passage from the two searches, through the combined list, to the final five."""
+    """Follow each chunk from the two searches, through the combined list, to the final five."""
     size = len(before)
     lists = {  # name: (ids in order, x, the height where the list starts)
         "By meaning": (list(store.by_meaning(question, theme=theme)), 0, 0),
@@ -346,9 +346,9 @@ with left:
         button_side.form_submit_button("Ask", type="primary", width="stretch")
 
 if not question.strip():
-    st.header("Every dot is a passage")
+    st.header("Every dot is a chunk")
     title_with_info(lambda: st.write(
-        "Passages about similar things sit close together. "
+        "A chunk is a short piece of a paper. Chunks about similar things sit close together. "
         + ("Ask" if on_phone() else "Click one to read it, or ask")
         + " something to see where your question lands."))
     show_map(store, paper_map(store), key="map")
@@ -380,11 +380,11 @@ with answer_side:
     try:
         if not text and len(answers) >= PER_VISITOR:
             box.warning(f"You've used your {PER_VISITOR} questions for this visit, so everyone gets a turn. You can still "
-                        "see the passages that match your question, or try one of the examples.")
+                        "see the chunks that match your question, or try one of the examples.")
         elif not text and not daily_limit().take():
             box.warning(DAY_USED_UP)
         elif not text:
-            box.markdown('<div class="answer">Reading the passages...</div>', unsafe_allow_html=True)
+            box.markdown('<div class="answer">Reading the chunks...</div>', unsafe_allow_html=True)
             start = time.perf_counter()
             for piece in stream_answer(question, top, retries=0):
                 text += piece
@@ -399,35 +399,35 @@ with answer_side:
     except (APIError, RuntimeError) as error:
         text = ""
         print(f"Groq error: {error}")  # the details are for me, not for visitors
-        box.error("The answer couldn't be written just now. You can still see the passages that match "
+        box.error("The answer couldn't be written just now. You can still see the chunks that match "
                   "your question, or try one of the examples.")
 
     st.caption(time_line(times, writing) + (" This example's answer was written earlier and saved." if was_saved else ""))
 
     used = [n for n in cited(text) if n <= len(top)]
     if text and not refused(text) and used:
-        st.header("The passages behind it")
+        st.header("The chunks behind it")
         for n in used:
             c = top[n - 1]
             with st.expander(f"{c['title']}, page {c['page']}", expanded=n == used[0]):
-                show_passage(c, text)
+                show_chunk(c, text)
     elif not text or refused(text):
-        st.header("The closest passages")
+        st.header("The closest chunks")
         for c in top:
             with st.expander(f"{c['title']}, page {c['page']}"):
-                show_passage(c, question)
+                show_chunk(c, question)
 
 st.header("How close each page is to your question")
 st.write("Each row is a paper and each square is a page. Darker squares are closer in meaning, "
-         "and the outlined ones hold the passages used for the answer.")
+         "and the outlined ones hold the chunks used for the answer.")
 st.plotly_chart(page_map(store, question, top, theme), config={"displayModeBar": False})
 st.caption("This shows closeness in meaning only. A pale page can still be used if it shares exact words with the question.")
 
-st.header("How the five passages were chosen")
-st.write("One search ranks passages by meaning, using the cosine similarity between all-MiniLM-L6-v2 embeddings. "
+st.header("How the five chunks were chosen")
+st.write("One search ranks chunks by meaning, using the cosine similarity between all-MiniLM-L6-v2 embeddings. "
          "The other ranks them by shared words, using BM25. Reciprocal rank fusion then combines the two lists "
          f"into one list of {len(before)}. Finally, a cross-encoder (ms-marco-MiniLM-L-6-v2) reads each of those "
          "together with your question and keeps the best five.")
 st.plotly_chart(choice_chart(store, question, before, top, theme), config={"displayModeBar": False})
-st.caption("The numbers are positions in each list. If a passage has no line from one of the searches, "
+st.caption("The numbers are positions in each list. If a chunk has no line from one of the searches, "
            "that search didn't have it in its first 20.")

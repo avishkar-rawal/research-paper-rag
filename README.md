@@ -8,9 +8,9 @@ The main goal was to find out what actually makes the answers better, by changin
 
 ## What I found
 
-The first setup found the right passage for 17 of 25 questions. The final one finds 24.
+The first setup found the right chunk for 17 of 25 questions. The final one finds 24.
 
-| Chunk size | Search | Right passage in top 5 | MRR | Seconds per question |
+| Chunk size | Search | Right chunk in top 5 | MRR | Seconds per question |
 |---|---|---|---|---|
 | 500 | By meaning | 16 of 25 | 0.38 | 0.02 |
 | 1,000 | By meaning (first setup) | 17 of 25 | 0.45 | 0.02 |
@@ -22,11 +22,11 @@ The first setup found the right passage for 17 of 25 questions. The final one fi
 | 1,500 | **Hybrid, then rerank (final)** | 24 of 25 | 0.69 | 1.27 |
 
 - **Bigger chunks helped.**
-- **Adding each paper's title to its chunks didn't.** It sounded sensible, but it found no more passages and placed the right ones lower.
+- **Adding each paper's title to its chunks didn't.** It sounded sensible, but it found no more chunks and placed the right ones lower.
 - **Combining the two kinds of search helped.** Hybrid search found more than search by meaning or by words alone.
 - **Reranking added a little more**, at the cost of about a second per question.
 
-*MRR* is 1 when the right passage always comes first, and lower the further down it is.
+*MRR* is 1 when the right chunk always comes first, and lower the further down it is.
 
 Then I tested the written answers on all 30 questions, including 5 that the papers can't answer.
 
@@ -34,12 +34,12 @@ Then I tested the written answers on all 30 questions, including 5 that the pape
 |---|---|---|
 | Correct answers | 21 of 25 | **24 of 25** |
 | Gave up when the answer was there | 3 of 25 | 1 of 25 |
-| Every claim backed by the passages | 17 of 22 | 21 of 24 |
+| Every claim backed by the chunks (faithfulness) | 17 of 22 | 21 of 24 |
 | Said it doesn't know when it should | 5 of 5 | 5 of 5 |
 
-An answer can be correct and still include a detail that the passages don't back up. That's why the third row is lower than the first.
+An answer can be correct and still include a detail that the chunks don't back up. That's why the third row is lower than the first.
 
-**How the answers were marked.** I used LLM-as-a-judge. A different LLM checked each answer for correctness (does it match the reference answer?) and faithfulness (is every claim backed by the retrieved passages?). An AI assistant then went through all 114 checks again and found that the judge got 10 wrong. The tables include those corrections. The 10 changes, with reasons, are in `eval/second_check.json`.
+**How the answers were marked.** I used LLM-as-a-judge. A different LLM checked each answer for correctness (does it match the reference answer?) and faithfulness (is every claim backed by the retrieved chunks?). An AI assistant then went through all 114 checks again and found that the judge got 10 wrong. The tables include those corrections. The 10 changes, with reasons, are in `eval/second_check.json`.
 
 I reviewed all 30 questions myself, after an AI agent had checked each one against the papers.
 
@@ -51,20 +51,20 @@ I froze the setup and then tested it once on 15 new questions that had played no
 
 | | Questions used while building | New questions |
 |---|---|---|
-| Right passage in top 5 | 24 of 25 | **9 of 12** |
+| Right chunk in top 5 | 24 of 25 | **9 of 12** |
 | Correct answers | 24 of 25 | **9 of 12** |
 | Gave up when the answer was there | 1 of 25 | 1 of 12 |
-| Every claim backed by the passages | 21 of 24 | 8 of 11 |
+| Every claim backed by the chunks (faithfulness) | 21 of 24 | 8 of 11 |
 | Said it doesn't know when it should | 5 of 5 | 3 of 3 |
 
-The new score is lower, and I trust it more. All three misses began in the search. The right passage wasn't in the top 5, so the model gave up once and answered wrongly twice.
+The new score is lower, and I trust it more. All three misses began in the search. The right chunk wasn't in the top 5, so the model gave up once and answered wrongly twice.
 
-- **Reranking can hurt.** For "How does Ragas work out the answer relevance score?", the right passage was 3rd before reranking and 7th after, just outside the five the model sees.
-- **Even correct answers can add things.** About a quarter of the new answers included a claim the passages don't back up. One reached the right conclusion, but compared an average over seven tests with a score from just one.
+- **Reranking can hurt.** For "How does Ragas work out the answer relevance score?", the right chunk was 3rd before reranking and 7th after, just outside the five the model sees.
+- **Even correct answers can add things.** About a quarter of the new answers included a claim the chunks don't back up. One reached the right conclusion, but compared an average over seven tests with a score from just one.
 
 I haven't changed the setup since. If I had, these questions would no longer be a fair test.
 
-**A weakness I noticed while using it.** Wording matters. "Which part of a long prompt do language models tend to overlook?" gets the right answer, but the vaguer "What do LLMs miss in long prompts?" finds passages from the wrong paper.
+**A weakness I noticed while using it.** Wording matters. "Which part of a long prompt do language models tend to overlook?" gets the right answer, but the vaguer "What do LLMs miss in long prompts?" finds chunks from the wrong paper.
 
 ## How it works
 

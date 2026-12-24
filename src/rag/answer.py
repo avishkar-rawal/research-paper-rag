@@ -12,7 +12,7 @@ load_dotenv(ROOT / ".env")
 
 ANSWER_MODEL = os.getenv("GROQ_MODEL") or "openai/gpt-oss-20b"
 NOT_FOUND = "I couldn't find this in the papers."
-DAY_USED_UP = ("Today's free answers are used up. You can still see the passages that match "
+DAY_USED_UP = ("Today's free answers are used up. You can still see the chunks that match "
                "your question, or try one of the examples.")
 
 PROMPT = """Answer the question using only the numbered passages from research papers below.
