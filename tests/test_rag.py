@@ -2,10 +2,11 @@
 
 import json
 
-from rag.answer import cited, limit_message, refused
+from rag.answer import build_prompt, cited, limit_message, refused
 from rag.evaluate import pending, reciprocal_rank
 from rag.limits import DailyLimit
 from rag.load import clean, split_pages
+from rag.questions import split_question
 from rag.store import merge_rankings
 
 
@@ -34,6 +35,21 @@ def test_citations_and_refusals_are_recognised():
     assert cited("It uses a retriever [2][1]. Also 【3】.") == [1, 2, 3]
     assert refused("I couldn’t find this in the papers.")
     assert not refused("Yes, it does [1].")
+    assert not refused("YOLO finds objects [1].\n\nI couldn't find this in the papers.")
+
+
+def test_a_message_is_split_into_its_questions():
+    assert split_question("Why isn't BERT used for search? and what is yolo?") == [
+        "Why isn't BERT used for search", "what is yolo"]
+    assert split_question("What is YOLO? How fast is it?")[1] == "What is YOLO How fast is it"
+    assert split_question("What does Ragas measure?") == ["What does Ragas measure?"]
+    assert split_question("What are precision and recall?") == ["What are precision and recall?"]
+
+
+def test_only_messages_with_several_questions_get_the_longer_prompt():
+    chunks = [{"title": "YOLO", "page": 1, "text": "You only look once."}]
+    assert "still answer the others" not in build_prompt("What is YOLO?", chunks)
+    assert "still answer the others" in build_prompt("What is Ragas? And what is YOLO?", chunks)
 
 
 def test_daily_and_minute_limits_get_different_messages():

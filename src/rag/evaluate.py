@@ -5,6 +5,7 @@ Answers use Groq's free limits, so they run a few questions at a time and save a
 
     uv run python -m rag.evaluate search
     uv run python -m rag.evaluate log
+    uv run python -m rag.evaluate multi
     uv run python -m rag.evaluate final --batch 5
     uv run python -m rag.evaluate new --batch 5
 """
@@ -19,6 +20,7 @@ from groq import RateLimitError
 
 from .answer import answer, client, refused
 from .load import ROOT
+from .questions import split_question
 from .store import BEST, Store
 
 QUESTIONS = json.loads((ROOT / "eval" / "questions.json").read_text(encoding="utf-8"))
@@ -139,6 +141,35 @@ def log_search():
     return table
 
 
+def compare_multi():
+    """Ask two or three test questions in one message. Does each one still get its right chunk?"""
+    store = Store(BEST["chunk_size"], BEST["titles"])
+    how = BEST["mode"], BEST["rerank"]
+    single = [q for q in QUESTIONS if q["answerable"] and len(split_question(q["question"])) == 1]
+    # Questions far apart in the list are about different papers
+    messages = [(single[i], single[i + 12]) for i in range(12)]
+    messages += [(single[i], single[i + 8], single[i + 16]) for i in range(8)]
+
+    rows = []
+    for asked in messages:
+        message = " ".join(q["question"] for q in asked)
+        whole, _ = store.search(message, *how, k=3 * len(asked))
+        split, _ = store.search_parts(message, *how)
+        for q in asked:
+            rows.append({
+                "questions_in_message": len(asked),
+                "one_search": any(is_right(c, q) for c in whole[:5]),
+                "one_search_more_chunks": any(is_right(c, q) for c in whole),  # as many as the split gets
+                "split": any(is_right(c, q) for c in split),
+            })
+    rows = pd.DataFrame(rows)
+    table = rows.groupby("questions_in_message").sum()
+    table["questions"] = rows.groupby("questions_in_message").size()
+    table.to_csv(RESULTS / "multi.csv")
+    print(table)
+    return table
+
+
 # ---------- answers ----------
 
 def pending(questions, path):
@@ -215,12 +246,14 @@ def summarise(name):
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
-    parser.add_argument("setup", choices=["search", "log", *SETUPS])
+    parser.add_argument("setup", choices=["search", "log", "multi", *SETUPS])
     parser.add_argument("--batch", type=int, default=5)
     args = parser.parse_args()
     if args.setup == "search":
         compare_search()
     elif args.setup == "log":
         log_search()
+    elif args.setup == "multi":
+        compare_multi()
     else:
         run_answers(args.setup, args.batch)

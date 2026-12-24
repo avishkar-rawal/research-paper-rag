@@ -7,6 +7,7 @@ from dotenv import load_dotenv
 from groq import Groq
 
 from .load import ROOT
+from .questions import split_question
 
 load_dotenv(ROOT / ".env")
 
@@ -24,6 +25,18 @@ Passages:
 
 Question: {question}"""
 
+# For a message with several questions. Without this, one missing answer made the model give up on all of them
+PARTS_PROMPT = """Answer each question below using only the numbered passages from research papers.
+Give each question its own short paragraph of 1 to 3 plain sentences, starting with its number. Don't repeat the question. After each fact, cite its passage like [1] or [2][3].
+If the passages don't answer one of the questions, say in its paragraph that you couldn't find that part in the papers, and still answer the others.
+If they don't answer any of the questions, reply with exactly: {not_found}
+
+Passages:
+{passages}
+
+Questions:
+{question}"""
+
 
 def client(retries=5):
     if not os.getenv("GROQ_API_KEY"):
@@ -35,7 +48,11 @@ def build_prompt(question, chunks):
     passages = "\n\n".join(
         f"[{n}] ({c['title']}, page {c['page']}) {c['text']}" for n, c in enumerate(chunks, 1)
     )
-    return PROMPT.format(not_found=NOT_FOUND, passages=passages, question=question)
+    parts = split_question(question)
+    if len(parts) == 1:
+        return PROMPT.format(not_found=NOT_FOUND, passages=passages, question=question)
+    numbered = "\n".join(f"{n}. {part}?" for n, part in enumerate(parts, 1))
+    return PARTS_PROMPT.format(not_found=NOT_FOUND, passages=passages, question=numbered)
 
 
 def stream_answer(question, chunks, retries=5):
@@ -70,4 +87,5 @@ def cited(text):
 
 
 def refused(text):
-    return "couldn't find this in the papers" in text.replace("’", "'").lower()
+    """An answer with citations isn't a refusal, even if one part of it is missing."""
+    return "couldn't find this in the papers" in text.replace("’", "'").lower() and not cited(text)

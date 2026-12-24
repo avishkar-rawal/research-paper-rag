@@ -56,7 +56,7 @@ mark.vision { background: #8FB8E8; }
 </style>
 """
 
-st.set_page_config(page_title="Research Paper Q&A with RAG", page_icon=":material/terminal:", layout="wide")
+st.set_page_config(page_title="Research Paper Q&A with RAG", page_icon="docs/icon.svg", layout="wide")
 st.markdown(STYLE, unsafe_allow_html=True)
 
 page = st.navigation([

@@ -52,6 +52,14 @@ The model gets five numbered chunks and three rules. Use only these chunks, cite
 
 **"How do you reduce hallucination?"** Give it better chunks, let it refuse, and then measure how often it still goes wrong.
 
+### Several questions in one message
+
+One message becomes one embedding. If it asks about BERT and YOLO, that embedding sits somewhere between the two, and the topic mentioned most wins. Adding a question about YOLOv8 pushed out every BERT chunk, and the model then refused to answer anything.
+
+So `questions.py` splits the message, and each question gets its own search. This is called *query decomposition*. When a part says "it", the question before is added to it, because "how fast is it" means nothing in a search.
+
+**"Why not let an LLM split the question?"** It would handle odd wording better, but it costs an extra request every time, and the free limit is small. Simple rules took the right chunks from 20 to 36 out of 48.
+
 ## 7. Testing
 
 **Search**, tested on 25 questions that have an answer:

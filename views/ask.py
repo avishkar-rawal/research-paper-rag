@@ -26,6 +26,7 @@ with st.spinner("Getting ready..."):
     from rag.answer import DAY_USED_UP, cited, limit_message, refused, stream_answer
     from rag.limits import PER_VISITOR, DailyLimit
     from rag.load import DATA, PAPERS, ROOT
+    from rag.questions import MOST_PARTS
     from rag.store import BEST, Store, embedder
 
 INK, PAPER, BLUE = "#14191C", "#E3E7E8", "#1F3FD1"  # the same colours as in app.py
@@ -77,6 +78,7 @@ def show_answer(box, text, chunks):
     safe = re.sub(r"\*|\\[()]", "", safe)  # drop bold and maths marks
     safe = re.sub(r"[\[【](\d+)[^\]】]*[\]】]", source, safe)
     safe = safe.replace("</mark><mark", "</mark> <mark")
+    safe = re.sub(r"\s*\n\s*", "<br><br>", safe.strip())  # a blank line would end the box early
     safe = re.sub(r"(<mark[^>]*>[^<]*</mark>)(\s*\1)+", r"\1", safe)  # same page cited twice in a row
     box.markdown(f'<div class="answer">{safe}</div>', unsafe_allow_html=True)
 
@@ -244,7 +246,7 @@ def show_answer_map(store, top, question):
     title_with_info(lambda: st.header("Where it looked"))
     close_up = on_phone() and st.toggle("Zoom in on my question")
     show_map(store, paper_map(store, top, close_up), key=f"map {question}")
-    st.caption("The star is your question, placed between the five chunks it used.")
+    st.caption("The star is your question, placed between the chunks it used.")
 
 
 def two_lines(title):
@@ -252,13 +254,14 @@ def two_lines(title):
     return textwrap.fill(title, 20, break_on_hyphens=False).replace("\n", "<br>")
 
 
-def page_map(store, question, top, theme):
+def page_map(store, parts, top, theme):
     """One row per paper and one square per page. Darker pages are closer in meaning to the question."""
     closeness = {}
-    for chunk_id, score in store.by_meaning(question, n=len(store.ids), theme=theme).items():
-        c = store.chunks[chunk_id]
-        page = (c["title"], c["page"])
-        closeness[page] = max(score, closeness.get(page, 0))  # a page counts as much as its best chunk
+    for part in parts:
+        for chunk_id, score in store.by_meaning(part, n=len(store.ids), theme=theme).items():
+            c = store.chunks[chunk_id]
+            page = (c["title"], c["page"])
+            closeness[page] = max(score, closeness.get(page, 0))  # a page counts as much as its best chunk
 
     papers = [p["title"] for p in PAPERS if theme in (None, p["theme"])]
     last = max(page for _, page in closeness)
@@ -290,7 +293,7 @@ def page_map(store, question, top, theme):
 
 
 def choice_chart(store, question, before, top, theme):
-    """Follow each chunk from the two searches, through the combined list, to the final five."""
+    """Follow each chunk from the two searches, through the combined list, to the ones that were kept."""
     size = len(before)
     lists = {  # name: (ids in order, x, the height where the list starts)
         "Semantic search": (list(store.by_meaning(question, theme=theme)), 0, 0),
@@ -367,7 +370,8 @@ if not question.strip():
 
 theme = None if choice == "All papers" else choice
 times = {}
-top, before = store.search(question, BEST["mode"], BEST["rerank"], theme=theme, times=times)
+top, found = store.search_parts(question, BEST["mode"], BEST["rerank"], theme=theme, times=times)
+parts = [part for part, _, _ in found]
 
 answer_side, map_side = st.columns([3, 2], gap="large")
 with map_side:
@@ -410,13 +414,18 @@ with answer_side:
 
     st.caption(time_line(times, writing) + (" This example's answer was written earlier and saved." if was_saved else ""))
 
+    if len(parts) > 1:
+        st.caption(f"You asked {len(parts)} questions, so each one got its own search."
+                   + (f" It answers up to {MOST_PARTS} at a time." if len(parts) == MOST_PARTS else ""))
+
     used = [n for n in cited(text) if n <= len(top)]
     if text and not refused(text) and used:
         st.header("The chunks behind it")
         for n in used:
             c = top[n - 1]
             with st.expander(f"{c['title']}, page {c['page']}", expanded=n == used[0]):
-                show_chunk(c, text)
+                # With several questions, compare the chunk with the paragraph that cites it
+                show_chunk(c, next((p for p in text.split("\n") if n in cited(p)), text))
     elif not text or refused(text):
         st.header("The closest chunks")
         for c in top:
@@ -426,15 +435,18 @@ with answer_side:
 st.header("How close each page is to your question")
 st.write("Each row is a paper and each square is a page. Darker squares are closer in meaning, "
          "and the ones with a thick border hold the chunks used for the answer.")
-st.plotly_chart(page_map(store, question, top, theme), config={"displayModeBar": False})
+st.plotly_chart(page_map(store, parts, top, theme), config={"displayModeBar": False})
 st.caption("This shows closeness in meaning only. A pale page can still be used if it shares exact words with the question.")
 
-st.header("How the five chunks were chosen")
+kept = "three" if len(parts) > 1 else "five"
+st.header("How the chunks were chosen" if len(parts) > 1 else "How the five chunks were chosen")
 st.write("Semantic search ranks chunks by meaning, using the cosine similarity between all-MiniLM-L6-v2 embeddings. "
          "Keyword search ranks them by shared words, using BM25. Reciprocal rank fusion then combines the two lists "
-         f"into one list of {len(before)}. Finally, a cross-encoder (ms-marco-MiniLM-L-6-v2) reads each of those "
-         "together with your question and keeps the best five.")
-st.plotly_chart(choice_chart(store, question, before, top, theme), config={"displayModeBar": False})
+         f"into one list of {len(found[0][2])}. Finally, a cross-encoder (ms-marco-MiniLM-L-6-v2) reads each of those "
+         f"together with your question and keeps the best {kept}{' for each question' if len(parts) > 1 else ''}.")
+# One chart per question, in tabs if there are several
+for place, (part, part_top, before) in zip(st.tabs(parts) if len(parts) > 1 else [st.container()], found):
+    place.plotly_chart(choice_chart(store, part, before, part_top, theme), config={"displayModeBar": False}, key=f"choice {part}")
 st.markdown('Each line is a chunk. The colour shows its topic, <mark class="rag">RAG</mark> or '
             '<mark class="vision">computer vision</mark>.', unsafe_allow_html=True)
 st.caption("The numbers are positions in each list. If a chunk has no line from one of the searches, "

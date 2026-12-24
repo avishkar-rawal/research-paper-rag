@@ -9,6 +9,7 @@ from rank_bm25 import BM25Okapi
 from sentence_transformers import CrossEncoder, SentenceTransformer
 
 from .load import DATA, load_pages, split_pages
+from .questions import split_question
 
 EMBEDDER = "sentence-transformers/all-MiniLM-L6-v2"
 RERANKER = "cross-encoder/ms-marco-MiniLM-L-6-v2"
@@ -129,3 +130,20 @@ class Store:
         if rerank:
             times["rerank"] = time.perf_counter() - start
         return [self.chunks[i] for i in after[:k]], [self.chunks[i] for i in before]
+
+    def search_parts(self, question, mode="hybrid", rerank=False, k=5, k_each=3, theme=None, times=None):
+        """Search for each part of the message on its own, so one part can't push out the others.
+
+        Returns the chunks for the answer, and a (part, top, shortlist) for each part.
+        """
+        times = {} if times is None else times
+        parts = split_question(question)
+        found = []
+        for part in parts:
+            took = {}
+            top, shortlist = self.search(part, mode, rerank, k if len(parts) == 1 else k_each, theme=theme, times=took)
+            found.append((part, top, shortlist))
+            for step, seconds in took.items():
+                times[step] = times.get(step, 0) + seconds
+        chunks = {c["id"]: c for _, top, _ in found for c in top}  # two parts can find the same chunk
+        return list(chunks.values()), found
