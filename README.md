@@ -12,18 +12,18 @@ The first setup found the right chunk for 17 of 25 questions. The final one find
 
 | Chunk size | Search | Right chunk in top 5 | MRR | Seconds per question |
 |---|---|---|---|---|
-| 500 | By meaning | 16 of 25 | 0.38 | 0.02 |
-| 1,000 | By meaning (first setup) | 17 of 25 | 0.45 | 0.02 |
-| 1,500 | By meaning | 20 of 25 | 0.57 | 0.02 |
-| 1,500 | By meaning, with titles | 20 of 25 | 0.51 | 0.02 |
-| 1,500 | By words | 21 of 25 | 0.62 | under 0.01 |
+| 500 | Semantic | 16 of 25 | 0.38 | 0.02 |
+| 1,000 | Semantic (first setup) | 17 of 25 | 0.45 | 0.02 |
+| 1,500 | Semantic | 20 of 25 | 0.57 | 0.02 |
+| 1,500 | Semantic, with titles | 20 of 25 | 0.51 | 0.02 |
+| 1,500 | Keyword (BM25) | 21 of 25 | 0.62 | under 0.01 |
 | 1,500 | Hybrid | 23 of 25 | 0.65 | 0.02 |
-| 1,500 | By meaning, then rerank | 22 of 25 | 0.64 | 1.25 |
-| 1,500 | **Hybrid, then rerank (final)** | 24 of 25 | 0.69 | 1.27 |
+| 1,500 | Semantic + reranking | 22 of 25 | 0.64 | 1.25 |
+| 1,500 | **Hybrid + reranking (final)** | 24 of 25 | 0.69 | 1.27 |
 
 - **Bigger chunks helped.**
 - **Adding each paper's title to its chunks didn't.** It sounded sensible, but it found no more chunks and placed the right ones lower.
-- **Combining the two kinds of search helped.** Hybrid search found more than search by meaning or by words alone.
+- **Combining the two kinds of search helped.** Hybrid search found more than semantic or keyword search alone.
 - **Reranking added a little more**, at the cost of about a second per question.
 
 *MRR* is 1 when the right chunk always comes first, and lower the further down it is.
