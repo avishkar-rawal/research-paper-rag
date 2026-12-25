@@ -109,7 +109,7 @@ All three misses began in the search. In one, the reranker itself moved the righ
 - A chunk only counts as right if it contains a set phrase. A useful chunk with different wording is marked wrong.
 - The test questions are quite specific. Vaguer ones do worse. "What do LLMs miss in long prompts?" finds the wrong paper, although the answer is there.
 
-**What I'd try next.** Give the model more than five chunks to fix the search misses, then write another set of new questions. The 15 can't be a fair test of a change they inspired.
+**What I'd try next.** Let an LLM rewrite vague questions before the search (*query rewriting*), and give the model more than five chunks. The reranker's score can't tell me which questions need rewriting, so I'd rewrite every one and measure if it's worth the extra request. I'd test each change on its own, then write a new held-out set for the final setup. The 15 can't be a fair test of a change they inspired.
 
 ## The terms in one place
 
@@ -123,6 +123,7 @@ All three misses began in the search. In one, the reranker itself moved the righ
 | Bi-encoder | The embedding model's kind. It reads each text on its own, so it is faster and rougher |
 | Query decomposition | Splitting one message into several searches |
 | Query normalisation | Putting different spellings into one form before searching |
+| Query rewriting | Letting an LLM reword a vague question before searching (not built yet) |
 | Baseline | The first simple version that others are compared with |
 | Ablation study | Changing one part at a time to see what each adds |
 | Hit rate@5 | How often a right chunk is in the top 5 |
