@@ -66,6 +66,12 @@ mark.vision { background: #8FB8E8; }
 .track { background: var(--panel); border: 2px solid var(--ink); height: 18px; }
 .track div { background: #8A969C; height: 100%; }
 .bar.key .track div { background: var(--blue); }
+
+/* the line at the bottom of both pages */
+.footer { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 0.8rem 1.5rem; margin-top: 2.5rem; padding-top: 1.2rem; border-top: 2px solid var(--ink); font-family: var(--mono); font-size: 0.9rem; }
+.footer a { padding: 0.5rem 0.9rem; background: var(--panel); border: 2px solid var(--ink); color: var(--ink) !important; text-decoration: none !important; }
+.footer a:hover { background: var(--ink); color: var(--panel) !important; }
+.footer a:focus-visible { outline: 3px solid var(--blue); outline-offset: 2px; }
 </style>
 """
 
@@ -79,6 +85,7 @@ page = st.navigation([
 
 # The line at the bottom is written first, so visitors can click it while the app is still loading
 content, footer = st.container(), st.container()
-footer.markdown(f"Built by Avishkar Rawal. [Read how it works on my website]({WEBSITE}).")
+footer.markdown(f'<div class="footer"><span>Built by Avishkar Rawal</span>'
+                f'<a href="{WEBSITE}" target="_blank">Read how it works</a></div>', unsafe_allow_html=True)
 with content:
     page.run()
