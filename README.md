@@ -64,7 +64,7 @@ The new score is lower, and I trust it more. All three misses began in the searc
 - **Reranking didn't help here.** Without it, the search finds the right chunk for 10 of the 12 new questions, and with it 9. It gained one question on the first set and lost one on this set, so I'd need a bigger test to know if it's worth the extra second. For "How does Ragas work out the answer relevance score?", the right chunk was 3rd before reranking and 7th after, just outside the five the model sees.
 - **Even correct answers can add things.** About a quarter of the new answers included a claim the chunks don't back up. One reached the right conclusion, but compared an average over seven tests with a score from just one.
 
-I haven't changed how single questions are searched since. If I had, these questions would no longer be a fair test.
+I haven't tuned the search since, because these questions would then no longer be a fair test. I later added a fix for misspelled paper names, but it doesn't change any of the test questions.
 
 ### Several questions in one message
 
@@ -73,7 +73,7 @@ I asked "Why isn't plain BERT used for search? And what is YOLO?" and got a good
 - **Search.** The whole message was searched as one question. The YOLO parts pushed out every BERT chunk.
 - **Prompt.** The model was told to give up if the answer wasn't there, so one missing part made it give up on all of them.
 
-Now each question gets its own search, and the model answers the parts it can. To test the search, I asked my test questions in groups of two or three.
+Now each question gets its own search, and the model answers the parts it can. To test the search, I asked 24 of my test questions in groups. Both rows use the same 24, once in pairs and once in threes.
 
 | Right chunk found | One search | One search, with as many chunks | A search for each question |
 |---|---|---|---|
@@ -84,12 +84,26 @@ This reuses the questions I built the app with, and I only checked a few of the 
 
 **A weakness I noticed while using it.** Wording matters. "Which part of a long prompt do language models tend to overlook?" gets the right answer, but the vaguer "What do LLMs miss in long prompts?" finds chunks from the wrong paper.
 
+### What I'd do next
+
+1. Let an LLM rewrite vague questions before the search (query rewriting).
+2. Give the model more than five chunks.
+
+I'd test each change on its own, then write a new held-out set for the final setup.
+
 ## How it works
 
 1. **Load and split.** Read the PDFs and cut each page into chunks. Neighbouring chunks can share up to 300 characters (chunk overlap), so a sentence cut at the edge isn't lost. Their embeddings go into Chroma, a vector database.
-2. **Search.** Split the message if it asks several things. Then look for chunks by meaning (embeddings) and by exact words (BM25), then merge the two lists.
+2. **Search.** Split the message if it asks several things, and fix the spelling of paper names (query normalisation). For example, "unet" becomes "U-Net", because the paper always writes "U-Net". Then look for chunks by meaning (embeddings) and by exact words (BM25), and merge the two lists.
 3. **Rerank.** A second model reads the best 20 chunks alongside the question and keeps 5, or 3 for each question if there are several.
 4. **Answer.** A language model answers from those chunks, cites them, and says so when the answer isn't there.
+
+| Model | What it does |
+|---|---|
+| `all-MiniLM-L6-v2` | Makes the embeddings |
+| `ms-marco-MiniLM-L-6-v2` | Reranks the chunks (a cross-encoder) |
+| `openai/gpt-oss-20b` on Groq | Writes the answers |
+| `qwen/qwen3.8-27b` on Groq | Marks the answers in the tests (LLM-as-a-judge) |
 
 Everything except writing and marking the answers runs on an ordinary laptop with no graphics card.
 
