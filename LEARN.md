@@ -19,11 +19,15 @@ We tried 500, 1,000 and 1,500 characters. The biggest did best here.
 
 Two catches are worth knowing. A bigger chunk holds more text, so it is more likely to contain the evidence by chance. And our embedding model reads only about the first 256 tokens (roughly 1,000 characters), so it never sees the end of a 1,500-character chunk. Word search and the reranker do see it.
 
+**Chunk overlap.** Neighbouring chunks can share some text, up to a fifth of the chunk size (300 characters for ours). Without it, an idea that falls on the cut would be split in two, and neither chunk would hold all of it.
+
 **"How did you pick the chunk size?"** By testing three sizes on the same questions and changing nothing else.
 
 ## 3. Embeddings and cosine similarity
 
 An embedding is a list of numbers that stands for the meaning of a text. Ours has 384. Cosine similarity checks whether two lists point in the same direction, where 1 means the same direction and 0 means unrelated.
+
+The embeddings are kept in Chroma, a *vector database*. Its job is to store them and quickly find the ones closest to the question's.
 
 **The bug in the first version.** The code worked out similarity as `1 - distance`, which is right for cosine distance. But Chroma uses squared L2 distance unless you tell it otherwise. The scores came out too low, and good chunks were thrown away. Asking for five results returned three. The fix is one setting, in `store.py`.
 
@@ -74,12 +78,16 @@ So `questions.py` splits the message, and each question gets its own search. Thi
 
 **Search**, tested on 25 questions that have an answer:
 
-- *Found in top 5* counts how often the right chunk was there at all.
+- *Found in top 5*, also called *hit rate@5*, counts how often a right chunk was there at all. It isn't the same as recall@5, which counts how many of the right chunks were found.
 - *MRR* rewards being near the top. First place scores 1, second 1/2, third 1/3.
+
+**How we know the rank.** Each question lists the right paper and a phrase that holds the answer. We go down the results until a chunk has both. The paper alone isn't enough, because each one is cut into about 50 chunks and most of them don't hold the answer.
+
+**Baseline and ablation study.** The first setup is the *baseline*, the simple version that everything else is compared with. Changing one part at a time to see what it adds is called an *ablation study*. That is how the 8 setups in `eval/results/search.csv` were compared.
 
 **Answers**, tested on all 30 questions:
 
-- *Correct* means it agrees with the reference answer.
+- *Correct*, also called answer correctness, means it agrees with the reference answer.
 - *Backed by the chunks*, also called faithfulness, means it didn't add things of its own.
 - *Refusals* are good for the 5 questions the papers can't answer, and bad for the other 25.
 
@@ -122,6 +130,26 @@ Some chunks say "our network" without naming the paper. Adding the paper's title
 - My test questions are quite specific. Vaguer ones do worse. "What do LLMs miss in long prompts?" finds the wrong paper, although the answer is there.
 
 **"What would you do next?"** Fix the search misses, for example by giving the model more than five chunks, and then write another new set of questions. The 15 can't be a fair test of a change they inspired.
+
+## The terms in one place
+
+| Term | In one line |
+|---|---|
+| Chunk overlap | Text shared by neighbouring chunks, so an idea on the edge isn't lost |
+| Embedding | A list of numbers that stands for the meaning of a text |
+| Vector database | Stores embeddings and quickly finds the closest ones |
+| Hybrid search | Semantic and keyword search together (also called dense and sparse retrieval) |
+| Cross-encoder | The reranker's kind of model. It reads the question and a chunk together |
+| Bi-encoder | The embedding model's kind. It reads each text on its own, so it is faster and rougher |
+| Query decomposition | Splitting one message into several searches |
+| Query normalisation | Putting different spellings into one form before searching |
+| Baseline | The first simple version that others are compared with |
+| Ablation study | Changing one part at a time to see what each adds |
+| Hit rate@5 | How often a right chunk is in the top 5 |
+| MRR | Like hit rate, but it also rewards being near the top |
+| Held-out test set | Questions kept aside and not used while building |
+| Faithfulness | Every claim in the answer is backed by the chunks |
+| LLM-as-a-judge | A second LLM marks the answers |
 
 ## Read next
 

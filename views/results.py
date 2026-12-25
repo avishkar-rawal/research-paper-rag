@@ -56,10 +56,11 @@ second_check = load_questions("second_check.json")
 answers = {name: load_answers(name) for name in ("start", "final", "new")}
 
 st.title("How well does it work?")
-st.write("I chose the setup using a first set of questions, then tested it once on new ones. The new questions are the fairer test.")
+st.write("I chose the setup using a first set of questions, then tested it once on new ones (a held-out test set). The new questions are the fairer test.")
 
 st.header("Did the search find the right chunk?")
-st.write("The LLM reads the five chunks (short pieces of the papers) that the search ranks highest.")
+st.write("The LLM reads the five chunks (short pieces of the papers) that the search ranks highest. "
+         "These bars show how often the right one was among them (hit rate@5).")
 bar("First setup, first set of questions", int(start["found"].sum()), len(start))
 bar("Final setup, same questions", int(final["found"].sum()), len(final))
 bar("Final setup, new questions", int(new["found"].sum()), len(new), key=True)
@@ -106,7 +107,7 @@ st.caption("Ranked #1 is the best. Not found means the right chunk wasn't in the
            f"[The full answers are on GitHub]({REPO}/eval/results/new.jsonl).")
 
 st.header("The setups I compared")
-st.write("How often each one found the right chunk, on the same 25 questions. Semantic search matches meaning, "
+st.write("How often each one found the right chunk, on the same 25 questions (an ablation study). Semantic search matches meaning, "
          "keyword search matches words, and hybrid search combines the two.")
 setups = pd.read_csv(RESULTS / "search.csv")
 ways = {"meaning": "Semantic search", "words": "Keyword search (BM25)", "hybrid": "Hybrid search",

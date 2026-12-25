@@ -2,7 +2,7 @@
 
 Ask a question and get an answer from 12 research papers, with the page it came from. Eight papers are about RAG (retrieval-augmented generation) and four are about computer vision.
 
-The main goal was to find out what actually makes the answers better, by changing one thing at a time and measuring it.
+The main goal was to find out what actually makes the answers better, by changing one thing at a time and measuring it (an ablation study).
 
 **[Try it live](https://ask-research-papers.streamlit.app/)** If the app is asleep, wake it with the button and give it a few minutes.
 
@@ -10,7 +10,7 @@ The main goal was to find out what actually makes the answers better, by changin
 
 ## What I found
 
-The first setup found the right chunk for 17 of 25 questions. The final one finds 24.
+The first setup, my baseline, had the right chunk in its top 5 for 17 of 25 questions (a hit rate@5 of 68%). The final one does for 24 (96%).
 
 | Chunk size | Search | Right chunk in top 5 | MRR | Seconds per question |
 |---|---|---|---|---|
@@ -49,7 +49,7 @@ I reviewed all 30 questions myself, after an AI agent had checked each one again
 
 ### A second test, on new questions
 
-I froze the setup and then tested it once on 15 new questions that had played no part in building it.
+I froze the setup and then tested it once on 15 new questions that had played no part in building it (a held-out test set).
 
 | | Questions used while building | New questions |
 |---|---|---|
@@ -86,7 +86,7 @@ This reuses the questions I built the app with, and I only checked a few of the 
 
 ## How it works
 
-1. **Load and split.** Read the PDFs and cut each page into chunks.
+1. **Load and split.** Read the PDFs and cut each page into chunks. Neighbouring chunks can share up to 300 characters (chunk overlap), so a sentence cut at the edge isn't lost. Their embeddings go into Chroma, a vector database.
 2. **Search.** Split the message if it asks several things. Then look for chunks by meaning (embeddings) and by exact words (BM25), then merge the two lists.
 3. **Rerank.** A second model reads the best 20 chunks alongside the question and keeps 5, or 3 for each question if there are several.
 4. **Answer.** A language model answers from those chunks, cites them, and says so when the answer isn't there.
