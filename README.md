@@ -121,7 +121,7 @@ uv run streamlit run app.py --server.address localhost
 | | |
 |---|---|
 | `rag_walkthrough.ipynb` | The whole project from top to bottom. Start here |
-| `LEARN.md` | The ideas behind each step, in short |
+| [`HOW-IT-WORKS.md`](HOW-IT-WORKS.md) | The ideas behind each step, my choices and what didn't work |
 | `app.py`, `views/` | The app and its two pages, for asking questions and for the test results |
 | `save_examples.py` | Saves the example answers, so they work without using Groq |
 | `src/rag/` | The code that both of them use |
@@ -133,10 +133,11 @@ To repeat the tests:
 ```bash
 uv run python -m rag.evaluate search
 uv run python -m rag.evaluate log
+uv run python -m rag.evaluate multi
 uv run python -m rag.evaluate final --batch 5
 uv run python -m rag.evaluate new --batch 5
 ```
 
 The last two use Groq's free limits, so they do a few questions at a time and carry on from where they stopped.
 
-Built with sentence-transformers, Chroma, Groq and Streamlit.
+Built with sentence-transformers, Chroma, Groq and Streamlit. I built this with help from an AI assistant.
