@@ -6,6 +6,8 @@ The main goal was to find out what actually makes the answers better, by changin
 
 **[Try it live](https://ask-research-papers.streamlit.app/)** If the app is asleep, wake it with the button and give it a few minutes.
 
+**[Read the illustrated version](https://avishkar-rawal.vercel.app/projects/research-paper-qa-with-rag)** on my website.
+
 [![The app answering a question](docs/app.jpg)](https://ask-research-papers.streamlit.app/)
 
 ## What I found

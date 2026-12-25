@@ -8,6 +8,8 @@ import streamlit as st
 # So "import rag" also works on a server that only installs the dependencies
 sys.path.insert(0, str(Path(__file__).parent / "src"))
 
+WEBSITE = "https://avishkar-rawal.vercel.app/projects/research-paper-qa-with-rag"
+
 STYLE = """
 <style>
 :root { --ink: #14191C; --blue: #1F3FD1; --panel: #F7F9F9; --mono: 'JetBrains Mono', Consolas, monospace; }
@@ -74,4 +76,9 @@ page = st.navigation([
     st.Page("views/ask.py", title="Ask a question", default=True),
     st.Page("views/results.py", title="Test results"),
 ], position="top")
-page.run()
+
+# The line at the bottom is written first, so visitors can click it while the app is still loading
+content, footer = st.container(), st.container()
+footer.markdown(f"Built by Avishkar Rawal. [Read how it works on my website]({WEBSITE}).")
+with content:
+    page.run()
