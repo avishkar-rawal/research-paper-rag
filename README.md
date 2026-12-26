@@ -75,7 +75,7 @@ I asked "Why isn't plain BERT used for search? And what is YOLO?" and got a good
 - **Search.** The whole message was searched as one question. The YOLO parts pushed out every BERT chunk.
 - **Prompt.** The model was told to give up if the answer wasn't there, so one missing part made it give up on all of them.
 
-Now each question gets its own search, and the model answers the parts it can. To test the search, I asked 24 of my 25 test questions in groups. I left one out because it already asks two things (how long BERT takes, and how long SBERT takes). Both rows use the same 24, once in pairs and once in threes.
+Now each question gets its own search, and the model answers the parts it can. To test the search, I asked 24 of my 25 test questions in groups. I left one out because it already asks two things (how long BERT takes, and how long SBERT takes). The app splits it into two, so a pair with it in would really hold three questions. Both rows use the same 24, once in pairs and once in threes.
 
 | Right chunk found | One search | One search, with as many chunks | A search for each question |
 |---|---|---|---|
